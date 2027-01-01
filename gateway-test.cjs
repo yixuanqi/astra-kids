@@ -7,12 +7,12 @@ try{
  assert.equal((await fetch(base+'/status').then(x=>x.json())).ready,false)
  assert.equal((await fetch(base+'/server.cjs')).status,404)
  assert.ok((await fetch(base+'/').then(r=>r.text())).includes('ASTRA Kids'))
- for(let route of ['A','B'])await new Promise((resolve,reject)=>{
+ for(let route of ['A','B','C'])await new Promise((resolve,reject)=>{
  const ws=new WS('ws://127.0.0.1:8176/voice',{origin:base})
  ws.on('open',()=>ws.send(JSON.stringify({route})))
  ws.on('message',r=>{assert.match(JSON.parse(r).error,/DASHSCOPE_API_KEY/);resolve()})
  ws.on('error',reject)
  })
- console.log('Local gateway denies both routes without credentials.')
+ console.log('Local gateway denies all routes without credentials.')
 }finally{clearTimeout(timer);child.kill()}
 })

@@ -4,5 +4,8 @@ node_modules/
 *.wav
 *.pcm
 *.mp3
+*.csv
+*.tmp
 ASTRA-Practice*.json
 reports/
+tmp/

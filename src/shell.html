@@ -6,17 +6,17 @@ dialog{width:min(95%,650px);max-height:91dvh;border-radius:24px;border:1px solid
 @media(max-height:550px){#no,#info,#pip{display:none}header{padding:8px 3%}main{top:18%}h1{font-size:40px}#panel{padding:8px 16px}footer{margin-top:6px}footer button{flex-direction:row;padding:5px}#cn{font-size:14px;display:block}#line{font-size:15px;max-height:2.5em}main button{padding:6px 10px}}
 </style>
 <canvas id="sky"></canvas><header><b><em>✦</em> ASTRA <em>Kids</em></b><div><button id="type">指令</button> <button id="book">练习册</button> <button id="set">设置</button></div></header>
-<div id="trip"></div><main><div id="no"></div><h1 id="planet"></h1><b id="cn"></b><p id="info"></p><button class="gold" id="ask">▶ 听 Pip 说</button> <button id="near">靠近看看</button></main>
+<div id="trip"></div><main><div id="no"></div><h1 id="planet"></h1><b id="cn"></b><p id="info"></p><button class="gold" id="ask">▶ 听 Pip 说</button> <button id="near">靠近看看</button> <button id="stop">停止</button></main>
 <div id="dock"><div id="panel" class="row"><div id="pip"></div><div id="words"><div id="state">PIP · 浏览器指令模式</div><div id="line">Look at those rings! Ice or fire?</div><div id="heard"></div><div id="hint"></div></div><button id="mic">开启对话</button></div><footer id="nav"></footer></div>
 <dialog id="settings"><button class="x">×</button><h2>和 Pip 说话</h2>
-<select id="route"><option value="L">浏览器指令 · 有限问答</option><option value="A">A · 千问原生语音</option><option value="B">B · 识别 + 对话 + 合成</option></select>
+<select id="route"><option value="L">浏览器指令 · 有限问答</option><option value="C">C · Qwen Audio 3.1 Flash</option><option value="A">A · 千问原生语音</option><option value="B">B · 识别 + 对话 + 合成</option></select>
 <p id="cloud">单文件支持触控、键入、浏览器识别和朗读。云端对话请启动本机服务。</p>
 <label><input type="checkbox" id="paired"> A/B 同句对照（两条路线均收费，只有主路线发声和控制飞船）</label><label>浏览器识别语言　<select id="lang"><option value="en-US">English</option><option value="zh-CN">中文</option></select></label>
 <label><input type="checkbox" id="auto" checked> Pip 主动提问</label><label><input type="checkbox" id="save"> 在本机保存最近 100 条转写及练习数据</label>
-<p>请由成人陪同。浏览器语音可能使用厂商在线服务。A/B 会将语音、当前星球和近期对话发送给阿里云百炼，按量计费。本应用不保存录音。请勿透露姓名、住址或学校。</p>
+<p>请由成人陪同。浏览器语音可能使用厂商在线服务。A/B/C 会将语音、当前星球和近期对话发送给阿里云百炼，按量计费。本应用不保存录音。请勿透露姓名、住址或学校。</p>
 <label><input type="checkbox" id="agree"> 我是成人测试者或已了解并同意上述处理的监护人</label>
 <button id="start" class="gold">开启麦克风</button><button class="x">仅触控</button><div id="warn"></div><hr>
 <small>下载后在电脑上运行 · 需 Node.js 和 ws</small><br><button id="get">下载本地服务</button><button id="getHtml">保存试玩版</button></dialog>
 <dialog id="typing"><button class="x">×</button><h2>飞船指令</h2><p>Go to Mars · 我想去 Moon · Stop · Closer · Why is Mars red?</p><form id="form"><input id="txt" maxlength="120" placeholder="Take me to Jupiter!" required><button class="gold">发送</button></form><small>打字只测试指令，不计入口语数据。</small></dialog>
-<dialog id="records"><button class="x">×</button><h2>口语练习册</h2><p id="tip"></p><button id="demo">听示范</button><button class="gold" id="again">跟我练</button><h3>语音实测</h3><div id="stats"></div><p>按实际原话核对整句识别。A/B 延迟从最后检测到声音至首个音频包到达。费用按用量估算，实际扣费请对账。转写不能用来评判发音。</p><button id="out">导出 JSON</button><button id="clear">清空记录</button><div id="log"></div></dialog>
+<dialog id="records"><button class="x">×</button><h2>口语练习册</h2><p id="tip"></p><button id="demo">听示范</button><button class="gold" id="again">跟我练</button><h3>语音实测</h3><div id="stats"></div><p>按实际原话核对整句识别。A/B/C 延迟从最后检测到声音至首个音频包到达。费用按用量估算，实际扣费请对账。转写不能用来评判发音。</p><button id="out">导出 JSON</button><button id="clear">清空记录</button><div id="log"></div></dialog>
 <!--APP--></html>

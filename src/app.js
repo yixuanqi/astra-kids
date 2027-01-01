@@ -58,6 +58,7 @@ function decide(s,execute=true){
 function handle(txt,row){
  $('heard').textContent='你 · '+txt;row.txt=txt
  let [intent,response]=decide(txt,!row.practice)
+ if(!row.practice&&flight&&/^(呃|嗯|（未识别）)[。.! ]*$/.test(txt)){halt();intent='pause-uncertain';$('hint').textContent='没听清，已暂停飞行。请重新说出目的地。'}
  row.intent=row.practice?'practice':intent
  if(row.practice){$('hint').textContent='练习已记录 · 可在练习册核对';practice='';response='Thank you, Captain!'}
  if(mode==='L')voice(response,row)
@@ -95,7 +96,7 @@ function begin(prompt=''){
  quiet()
  let row=pending=add(prompt),s=ws=new WebSocket('ws://127.0.0.1:8176/voice'),q=[]
  let intro={route:mode,planet:worlds[current][0],prompt,practice:row.practice,history:recent.slice(-4)}
- if(!prompt&&$('paired').checked){row.pair=crypto.randomUUID();compare(row,intro)}
+ if(!prompt&&mode!=='C'&&$('paired').checked){row.pair=crypto.randomUUID();compare(row,intro)}
  s.push=v=>s.readyState===1?s.send(v):q.push(v)
  s.onopen=()=>{s.send(JSON.stringify(intro));q.forEach(v=>s.send(v));q=[]}
  let ans=''
@@ -140,7 +141,20 @@ $('start').onclick=async()=>{
  $('settings').close();active=true;$('mic').textContent='关麦';$('mic').classList.add('on')
  try{if(mode==='L')browser();else await cloud()}catch(e){fail('启动失败 · '+e.message)}
 }
-if(local)fetch('/status').then(r=>r.json()).then(d=>{$('cloud').textContent=d.ready?'服务已配置 · A 使用 Omni '+(d.workspace?'3.8':'3.5')+'，B 使用千问分段处理。':'未配置百炼环境变量，A/B 不可用。';if(!d.ready)for(let o of [...$('route').options].slice(1))o.disabled=true}).catch(()=>state('服务不可用'))
+function syncRoute(){
+ let allow=['A','B'].includes($('route').value)
+ $('paired').disabled=!allow;if(!allow)$('paired').checked=false
+}
+$('route').onchange=syncRoute;syncRoute()
+for(let o of [...$('route').options].slice(1))o.disabled=true
+if(local)fetch('/status').then(r=>r.json()).then(d=>{
+ $('cloud').textContent=!d.ready?'未配置百炼密钥。':!d.workspace?'C 需要北京业务空间 ID。':'C 使用 Qwen Audio 3.1 Flash。请先在百炼确认赠送额度并设置用完即停。'
+ $('cloud').textContent+=d.ab?' A/B 已启用。':' A/B 推理已锁定。'
+ for(let o of [...$('route').options].slice(1))o.disabled=!d.ready||!(o.value==='C'?d.workspace:d.ab)
+ if(d.ready&&d.workspace)$('route').value='C'
+ syncRoute()
+}).catch(()=>state('服务不可用'))
+$('stop').onclick=()=>{quiet();halt();state(active?'已停止 · 聆听中':'已停止');$('line').textContent='Stopped.'}
 $('type').onclick=()=>{finish();$('typing').showModal();$('txt').focus()}
 $('form').onsubmit=e=>{e.preventDefault();let s=$('txt').value.trim();if(!s)return;$('typing').close();$('txt').value='';let [,ans]=decide(s);$('heard').textContent='键入 · '+s;voice(ans)}
 function renderBook(){
@@ -149,7 +163,7 @@ function renderBook(){
  practice=weak?.flag&&weak.check==='ok'&&weak.txt.split(' ').length>2?weak.txt:'I want to go to '+focus+'.'
  $('tip').textContent=(weak?'复习上次标记的表达 · ':'本次练习 · ')+practice
  let table='<table><tr><th>路线</th><th>轮次</th><th>整句正确</th><th>P50 / P95 ms</th><th>估算 ¥</th></tr>'
- for(let a of ['L','A','B']){
+ for(let a of ['L','C','A','B']){
  let all=rows.filter(r=>r.route===a),rs=speech.filter(r=>r.route===a),checked=rs.filter(r=>r.check),times=rs.map(r=>a==='L'?r.ms:r.first).filter(Number.isFinite).sort((x,y)=>x-y),q=f=>times[Math.ceil(times.length*f)-1]??'—',billed=all.filter(r=>Number.isFinite(r.cost))
  table+='<tr><td>'+a+'</td><td>'+rs.length+'</td><td>'+(checked.length?checked.filter(r=>r.check==='ok').length+'/'+checked.length:'未核对')+'</td><td>'+q(.5)+' / '+q(.95)+'</td><td>'+(billed.length?billed.reduce((s,r)=>s+r.cost,0).toFixed(4)+' ('+billed.length+'/'+all.length+')':'未测')+'</td></tr>'}
  $('stats').innerHTML=table+'</table><small>L 为浏览器。费用含主动轮，括号为有用量的轮次 / 全部。中断可能缺账。</small>'

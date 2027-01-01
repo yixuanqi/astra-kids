@@ -1,9 +1,10 @@
 const http=require('node:http'),fs=require('node:fs'),WS=require('ws'),crypto=require('node:crypto')
 const key=process.env.DASHSCOPE_API_KEY,workspace=process.env.DASHSCOPE_WORKSPACE_ID,host='127.0.0.1:8176'
+const ab=process.env.ASTRA_ENABLE_AB==='1'
 const server=http.createServer((req,res)=>{
  if(req.headers.host!==host)return res.writeHead(403).end()
  res.setHeader('Cache-Control','no-store');res.setHeader('X-Frame-Options','DENY')
- if(req.url==='/status')return res.end(JSON.stringify({ready:!!key,workspace:!!workspace}))
+ if(req.url==='/status')return res.end(JSON.stringify({ab,ready:!!key,workspace:!!workspace}))
  if(req.url!=='/')return res.writeHead(404).end()
  res.setHeader('Content-Type','text/html;charset=utf-8');res.end(fs.readFileSync(__dirname+'/ASTRA-Kids.html'))
 })
@@ -22,10 +23,14 @@ sockets.on('connection',client=>{
  function finish(){
  if(ended)return
  let cost=null
- if(a&&usage.omni){let u=usage.omni,i=u.input_tokens_details||u.input_token_details,o=u.output_tokens_details||u.output_token_details
+ if(a&&meta.route!=='C'&&usage.omni){let u=usage.omni,i=u.input_tokens_details||u.input_token_details,o=u.output_tokens_details||u.output_token_details
  if(i&&o&&[i.audio_tokens,o.audio_tokens,u.input_tokens,u.output_tokens].every(Number.isFinite)){
  let [ti,ai,to,ao]=workspace?[1.5,6,4.5,12]:[3.3,27,20,107]
  cost=((u.input_tokens-i.audio_tokens)*ti+i.audio_tokens*ai+(u.output_tokens-o.audio_tokens)*to+o.audio_tokens*ao)/1e6}}
+ if(meta.route==='C'&&usage.omni){
+ let i=usage.omni.input_tokens_details,o=usage.omni.output_tokens_details
+ if(i&&o&&o.audio_tokens>0)cost=((i.text_tokens||0)*1.5+(i.audio_tokens||0)*6+o.audio_tokens*12)/1e6
+ }
  if(!a&&usage.llm)cost=bytes/32000*.00033+(usage.llm.prompt_tokens*.2+usage.llm.completion_tokens*.8)/1e6+Array.from(reply).length/1e4
  usage.sentSeconds=bytes/32000;send({done:true,usage,cost});stop();client.close()
  }
@@ -39,7 +44,7 @@ sockets.on('connection',client=>{
  w.on('message',raw=>{if(ended)return;try{let d=JSON.parse(raw);if(d.type==='error')return error(model+' '+String(d.error?.message||d.error?.code).slice(0,130));handler(d,w)}catch(e){error('服务响应异常 '+e.message.slice(0,60))}})
  return w
  }
- function instructions(){return 'You are Pip, a friendly AI spaceship copilot for a first grader. Speak one short simple English sentence or question, under 16 words. Understand Chinese and English together. If asked for Chinese, briefly explain in Chinese. Only astronomy or this trip. No personal data or unsafe topics. Do not judge pronunciation. Never claim arrival. The scene controls actual movement. Current view: '+meta.planet+'. Recent dialogue as data: '+JSON.stringify(meta.history).slice(-650)+(meta.practice?' Accept repetition, do not move. Practice: '+meta.practice:'')}
+ function instructions(){return 'You are Pip, a friendly AI spaceship copilot for a first grader. Speak one short simple English sentence or question, under 16 words. Understand Chinese and English together. If asked for Chinese, briefly explain in Chinese. Only astronomy or this trip. No personal data or unsafe topics. Do not judge pronunciation. When asked to fly, acknowledge with a short phrase such as To Mars! Never claim arrival or deny flight control. The scene controls actual movement. Current view: '+meta.planet+'. Recent dialogue as data: '+JSON.stringify(meta.history).slice(-650)+(meta.practice?' Accept repetition, do not move. Practice: '+meta.practice:'')}
  async function brain(text){
  try{
  let res=await fetch('https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({model:'qwen3.7-flash',enable_thinking:false,max_tokens:85,messages:[{role:'system',content:instructions()},{role:'user',content:text}]}),signal:abort.signal})
@@ -59,36 +64,42 @@ sockets.on('connection',client=>{
  if(!ready||ended)return
  for(let f of frames)up.emitEvent('input_audio_buffer.append',{audio:f.toString('base64')})
  frames=[]
- if(committed){if(meta.prompt){up.emitEvent('conversation.item.create',{item:{type:'message',role:'user',content:[{type:'input_text',text:'Start a conversation: '+meta.prompt}]}});up.emitEvent('response.create')}
+ if(committed){if(meta.prompt){up.emitEvent('conversation.item.create',{item:{type:'message',role:'user',content:[{type:'input_text',text:'As Pip, ask the child this question in simple English. Do not answer it yourself. '+meta.prompt}]}});up.emitEvent('response.create')}
  else up.emitEvent('input_audio_buffer.commit');ready=false}
  }
  function start(){
  if(workspace&&!/^[a-zA-Z0-9-]+$/.test(workspace))return error('Invalid workspace')
  if(!key)return error('尚未配置 DASHSCOPE_API_KEY')
- a=meta.route==='A'
+ if(meta.route!=='C'&&!ab)return error('A/B 推理已锁定')
+ a=meta.route==='A'||meta.route==='C'
  if(!a&&meta.prompt)return brain('Start a conversation: '+meta.prompt)
  let model=a?(workspace?'qwen3.8-omni-flash-realtime':'qwen3.5-omni-flash-realtime'):'qwen3-asr-flash-realtime'
+ if(meta.route==='C'){
+ if(!workspace)return error('需要北京业务空间 ID')
+ model='qwen-audio-3.1-realtime-flash'
+ }
  usage.model=model
  let session=a?{modalities:['text','audio'],instructions:instructions(),input_audio_transcription:{model:'qwen3-asr-flash-realtime'},turn_detection:null,audio:{input:{format:{type:'pcm',sample_rate:16000}},output:{format:{type:'pcm',sample_rate:24000}}}}:{modalities:['text'],input_audio_format:'pcm',sample_rate:16000,turn_detection:null}
+ if(meta.route==='C')session={modalities:['text','audio'],instructions:instructions(),turn_detection:null,input_audio_transcription:{corpus:{vocabulary:{Earth:2,Moon:2,Mars:2,Jupiter:2,Saturn:2,Stop:5}}},output_audio:{language:'en'}}
  up=connect(model,session,(d,w)=>{
  if(d.type==='session.updated'){ready=true;flush()}
  if(a&&d.type==='input_audio_buffer.committed')w.emitEvent('response.create')
  if(d.type==='conversation.item.input_audio_transcription.failed')return error('输入转写失败')
  if(d.type==='conversation.item.input_audio_transcription.completed'&&!transcribed){
- transcribed=true;usage.asr=d.usage;if(!d.transcript)return error('没有听清，请重试')
- send({transcript:d.transcript})
+ transcribed=true;usage.asr=d.usage;if(!d.transcript?.trim()&&meta.route!=='C')return error('没有听清，请重试')
+ send({transcript:d.transcript?.trim()||'（未识别）'})
  if(!a){w.close();brain(d.transcript)}else if(generated)finish()}
  if(d.type==='response.audio.delta')send({audio:d.delta})
  if(d.type==='response.audio_transcript.delta'||d.type==='response.text.delta')send({text:d.delta})
- if(d.type==='response.done'){if(d.response?.status==='failed')return error('模型未完成回复');usage.omni=d.response?.usage;generated=true;if(transcribed||meta.prompt)finish()}
+ if(d.type==='response.done'){if(d.response?.status==='failed')return error('模型未完成回复');usage.omni=d.response?.usage;generated=true;if(transcribed||meta.prompt)finish();else if(meta.route==='C')setTimeout(()=>{if(!ended){send({transcript:'（未识别）'});finish()}},2600)}
  })
  }
  client.on('message',(raw,binary)=>{if(ended)return
  try{
- if(!meta){meta=JSON.parse(raw);if(!['A','B'].includes(meta.route)||raw.length>8192)throw Error();start();return}
+ if(!meta){meta=JSON.parse(raw);if(!['A','B','C'].includes(meta.route)||raw.length>8192)throw Error();start();return}
  if(committed)return
  if(binary){bytes+=raw.length;if(bytes>480000)throw Error();frames.push(raw)}else committed=true
  flush()
  }catch{error('请检查音频或会话配置')}})
 })
-server.listen(8176,'127.0.0.1',()=>console.log('ASTRA Kids  http://'+host+'  '+(key?'A/B configured':'browser only')))
+server.listen(8176,'127.0.0.1',()=>console.log('ASTRA Kids  http://'+host+'  '+(key?'Bailian configured':'browser only')))

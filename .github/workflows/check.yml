@@ -1,0 +1,25 @@
+name: M1 browser check
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --ignore-scripts
+      - run: node --check server.cjs && npm run build
+      - run: npx playwright install chromium
+      - run: npm test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ASTRA-Kids
+          path: |
+            ASTRA-Kids.html
+            desktop.png
+            mobile.png

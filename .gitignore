@@ -1,0 +1,8 @@
+node_modules/
+.env*
+*.log
+*.wav
+*.pcm
+*.mp3
+ASTRA-Practice*.json
+reports/

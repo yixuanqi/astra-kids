@@ -23,9 +23,9 @@ let rows=[],active=false,mode='L',rec,stream,ctx,node,ws,sources=[],next=0,epoch
 try{rows=JSON.parse(localStorage.getItem(key)||'[]')}catch{}
 const local=location.origin==='http://127.0.0.1:8176'
 function state(s){$('state').textContent='PIP · '+s}
-function persist(){if($('save').checked)try{localStorage.setItem(key,JSON.stringify(rows))}catch{state('本机存储不可用')}}
+function persist(){if($('save').checked)try{localStorage.setItem(key,JSON.stringify(rows.filter(r=>r.keep)))}catch{state('本机存储不可用')}}
 function add(prompt=''){
- let row={time:new Date().toISOString(),route:mode,txt:'',planet:worlds[current][0],prompt,practice:prompt?'':practice,ms:null,cost:null}
+ let row={keep:$('save').checked,time:new Date().toISOString(),route:mode,txt:'',planet:worlds[current][0],prompt,practice:prompt?'':practice,ms:null,cost:null}
  rows.unshift(row);rows.length=Math.min(100,rows.length);persist();return row
 }
 function quiet(){

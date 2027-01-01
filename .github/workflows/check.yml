@@ -12,7 +12,7 @@ jobs:
         with:
           node-version: 22
       - run: npm install --ignore-scripts
-      - run: node --check server.cjs && npm run build
+      - run: node --check server.cjs && npm run build && node text-test.cjs && node gateway-test.cjs
       - run: npx playwright install chromium
       - run: npm test
       - uses: actions/upload-artifact@v5

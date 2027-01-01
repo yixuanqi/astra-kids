@@ -62,7 +62,10 @@ sockets.on('connection',client=>{
  }
  function flush(){
  if(!ready||ended)return
- for(let f of frames)up.emitEvent('input_audio_buffer.append',{audio:f.toString('base64')})
+ if(meta.route==='C'&&frames.length>1){
+ const queued=Buffer.concat(frames)
+ for(let pos=0;pos<queued.length;pos+=32000)up.emitEvent('input_audio_buffer.append',{audio:queued.subarray(pos,pos+32000).toString('base64')})
+ }else for(let f of frames)up.emitEvent('input_audio_buffer.append',{audio:f.toString('base64')})
  frames=[]
  if(committed){if(meta.prompt){up.emitEvent('conversation.item.create',{item:{type:'message',role:'user',content:[{type:'input_text',text:'As Pip, ask the child this question in simple English. Do not answer it yourself. '+meta.prompt}]}});up.emitEvent('response.create')}
  else up.emitEvent('input_audio_buffer.commit');ready=false}

@@ -1,3 +1,23 @@
+let probe=null
+function compare(row,meta){
+ const side=probe=new WebSocket('ws://127.0.0.1:8176/voice'),q=[]
+ let ref={...row,route:mode==='A'?'B':'A',shadow:true,txt:''}
+ rows.splice(1,0,ref);rows.length=Math.min(100,rows.length)
+ let done=false
+ side.push=v=>{if(side.readyState===1)side.send(v);else if(side.readyState===0)q.push(v)}
+ side.onopen=()=>{side.send(JSON.stringify({...meta,route:ref.route}));for(let v of q)side.send(v);q.length=0}
+ side.onmessage=e=>{
+ const d=JSON.parse(e.data)
+ if(d.error)ref.error=d.error
+ if(d.transcript){ref.txt=d.transcript;ref.intent=ref.practice?'practice':decide(ref.txt,false)[0]}
+ if(d.text)ref.reply=(ref.reply||'')+d.text
+ if(d.audio&&ref.first==null&&row.end)ref.first=Math.round(performance.now()-row.end)
+ if(d.done){done=true;ref.cost=d.cost;ref.usage=d.usage}
+ persist()
+ }
+ side.onclose=()=>{if(!done&&!ref.error)ref.interrupted=true;persist()}
+}
+function dualSend(v){ws.push(v);probe?.push(v)}
 const key='astra-kids:m1:practice',synth=window.speechSynthesis,Speech=window.SpeechRecognition||window.webkitSpeechRecognition
 let rows=[],active=false,mode='L',rec,stream,ctx,node,ws,sources=[],next=0,epoch=0,idle,practice='',recent=[],pending
 try{rows=JSON.parse(localStorage.getItem(key)||'[]')}catch{}
@@ -9,6 +29,7 @@ function add(prompt=''){
  rows.unshift(row);rows.length=Math.min(100,rows.length);persist();return row
 }
 function quiet(){
+ if(probe){probe.onopen=probe.onmessage=null;probe.close();probe=null}
  epoch++;clearTimeout(idle);synth?.cancel();sources.forEach(s=>{try{s.stop()}catch{}});sources=[];next=0;$('pip').classList.remove('talk')
  if(pending){pending.interrupted=true;persist();pending=null}
  if(ws){ws.onclose=ws.onmessage=ws.onerror=ws.onopen=null;ws.close();ws=null}
@@ -74,6 +95,7 @@ function begin(prompt=''){
  quiet()
  let row=pending=add(prompt),s=ws=new WebSocket('ws://127.0.0.1:8176/voice'),q=[]
  let intro={route:mode,planet:worlds[current][0],prompt,practice:row.practice,history:recent.slice(-4)}
+ if(!prompt&&$('paired').checked){row.pair=crypto.randomUUID();compare(row,intro)}
  s.push=v=>s.readyState===1?s.send(v):q.push(v)
  s.onopen=()=>{s.send(JSON.stringify(intro));q.forEach(v=>s.send(v));q=[]}
  let ans=''
@@ -81,7 +103,7 @@ function begin(prompt=''){
  if(d.error){row.error=d.error;persist();return fail(d.error)}
  if(d.transcript&&!prompt)handle(d.transcript,row)
  if(d.text){ans+=d.text;$('line').textContent=ans}
- if(d.audio)play(d.audio,row)
+ if(d.audio){if(row.first==null&&row.end)row.first=Math.round(performance.now()-row.end);play(d.audio,row)}
  if(d.done){row.usage=d.usage;row.cost=d.cost;row.reply=ans;recent.push([row.txt,ans]);persist();pending=null;state(mode+' · 聆听中');if($('auto').checked&&!prompt)idle=setTimeout(()=>{if(active&&!pending&&!sources.length&&!flight&&!practice&&!document.querySelector('dialog[open]'))promptAI('Ask a new short question about what we see.')},22000)}
  }
  s.onclose=()=>{if(pending===row)fail('连接中断 · 请检查服务或网络')}
@@ -95,14 +117,15 @@ async function cloud(){
  let pre=[],talk=false,loud=0,last=0,began=0
  processor.onaudioprocess=e=>{
  if(!active||ctx!==audio)return
+ if(talk&&(!pending||pending.prompt))talk=false
  let f=e.inputBuffer.getChannelData(0),p=Int16Array.from(f,v=>Math.max(-32768,Math.min(32767,v*32767))),vol=Math.sqrt(f.reduce((a,b)=>a+b*b,0)/f.length),now=performance.now()
  let hot=vol>(sources.length||synth?.speaking ? .041:.016)
  loud=hot?loud+1:0
  if(!talk){pre.push(p.buffer);if(pre.length>5)pre.shift();if(loud<2)return
- talk=true;began=now;last=now;begin();pre.forEach(x=>ws.push(x));pre=[];state('正在听…');return}
+ talk=true;began=now;last=now;begin();pre.forEach(dualSend);pre=[];state('正在听…');return}
  if(!ws||!pending){talk=false;return}
- ws.push(p.buffer);if(hot)last=now
- if(now-last>1000||now-began>13000){talk=false;loud=0;pending.end=last;ws.push(JSON.stringify({end:true}));state('正在回应…')}
+ dualSend(p.buffer);if(hot)last=now
+ if(now-last>1000||now-began>13000){talk=false;loud=0;pending.end=last;dualSend(JSON.stringify({end:true}));state('正在回应…')}
  }
  input.connect(processor);processor.connect(ctx.destination);state(mode+' · 聆听中')
  if($('auto').checked)promptAI(worlds[current][3])
@@ -121,17 +144,18 @@ if(local)fetch('/status').then(r=>r.json()).then(d=>{$('cloud').textContent=d.re
 $('type').onclick=()=>{finish();$('typing').showModal();$('txt').focus()}
 $('form').onsubmit=e=>{e.preventDefault();let s=$('txt').value.trim();if(!s)return;$('typing').close();$('txt').value='';let [,ans]=decide(s);$('heard').textContent='键入 · '+s;voice(ans)}
 function renderBook(){
- let speech=rows.filter(r=>!r.prompt),weak=speech.find(r=>r.flag)||speech.find(r=>r.txt&&r.txt.split(' ').length===1&&r.check==='ok')
+ let speech=rows.filter(r=>!r.prompt),weak=speech.find(r=>r.flag)||speech.find(r=>!r.shadow&&r.txt&&r.txt.split(' ').length===1&&r.check==='ok')
  let focus=weak?.txt?.match(/earth|mars|moon|saturn|jupiter/i)?.[0]||weak?.planet||worlds[current][0]
  practice=weak?.flag&&weak.check==='ok'&&weak.txt.split(' ').length>2?weak.txt:'I want to go to '+focus+'.'
  $('tip').textContent=(weak?'复习上次标记的表达 · ':'本次练习 · ')+practice
  let table='<table><tr><th>路线</th><th>轮次</th><th>整句正确</th><th>P50 / P95 ms</th><th>估算 ¥</th></tr>'
  for(let a of ['L','A','B']){
- let all=rows.filter(r=>r.route===a),rs=speech.filter(r=>r.route===a),checked=rs.filter(r=>r.check),times=rs.filter(r=>r.ms!=null).map(r=>r.ms).sort((x,y)=>x-y),q=f=>times[Math.ceil(times.length*f)-1]??'—',billed=all.filter(r=>Number.isFinite(r.cost))
+ let all=rows.filter(r=>r.route===a),rs=speech.filter(r=>r.route===a),checked=rs.filter(r=>r.check),times=rs.map(r=>a==='L'?r.ms:r.first).filter(Number.isFinite).sort((x,y)=>x-y),q=f=>times[Math.ceil(times.length*f)-1]??'—',billed=all.filter(r=>Number.isFinite(r.cost))
  table+='<tr><td>'+a+'</td><td>'+rs.length+'</td><td>'+(checked.length?checked.filter(r=>r.check==='ok').length+'/'+checked.length:'未核对')+'</td><td>'+q(.5)+' / '+q(.95)+'</td><td>'+(billed.length?billed.reduce((s,r)=>s+r.cost,0).toFixed(4)+' ('+billed.length+'/'+all.length+')':'未测')+'</td></tr>'}
  $('stats').innerHTML=table+'</table><small>L 为浏览器。费用含主动轮，括号为有用量的轮次 / 全部。中断可能缺账。</small>'
  $('log').replaceChildren()
- for(let r of rows){let d=document.createElement('div');d.textContent=r.route+' · '+(r.prompt?'Pip 主动交流':r.txt||'未识别')+' · '+(r.error||r.intent||'')+(r.interrupted?' · 被打断':'')+(r.ms!=null?' · '+r.ms+' ms':'')
+ for(let r of rows){let d=document.createElement('div');d.textContent=r.route+(r.shadow?' 对照':'')+' · '+(r.prompt?'Pip 主动交流':r.txt||'未识别')+' · '+(r.error||r.intent||'')+(r.interrupted?' · 被打断':'')+(r.ms!=null?' · '+r.ms+' ms 排播':'')
+ if(r.first!=null)d.append(' · 首包 '+r.first+' ms')
  if(!r.prompt){d.append(document.createElement('br'));for(let [title,k] of [['正确','ok'],['听错','wrong'],['再练','flag']]){let b=document.createElement('button');b.textContent=title;b.classList.toggle('on',k==='flag'?!!r.flag:r.check===k);b.onclick=()=>{if(k==='flag')r.flag=!r.flag;else r.check=r.check===k?null:k;persist();renderBook()};d.append(b)}}$('log').append(d)}
 }
 $('book').onclick=()=>{finish();renderBook();$('records').showModal()}

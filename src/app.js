@@ -1,0 +1,152 @@
+const key='astra-kids:m1:practice',synth=window.speechSynthesis,Speech=window.SpeechRecognition||window.webkitSpeechRecognition
+let rows=[],active=false,mode='L',rec,stream,ctx,node,ws,sources=[],next=0,epoch=0,idle,practice='',recent=[],pending
+try{rows=JSON.parse(localStorage.getItem(key)||'[]')}catch{}
+const local=location.origin==='http://127.0.0.1:8176'
+function state(s){$('state').textContent='PIP · '+s}
+function persist(){if($('save').checked)try{localStorage.setItem(key,JSON.stringify(rows))}catch{state('本机存储不可用')}}
+function add(prompt=''){
+ let row={time:new Date().toISOString(),route:mode,txt:'',planet:worlds[current][0],prompt,practice:prompt?'':practice,ms:null,cost:null}
+ rows.unshift(row);rows.length=Math.min(100,rows.length);persist();return row
+}
+function quiet(){
+ epoch++;clearTimeout(idle);synth?.cancel();sources.forEach(s=>{try{s.stop()}catch{}});sources=[];next=0;$('pip').classList.remove('talk')
+ if(pending){pending.interrupted=true;persist();pending=null}
+ if(ws){ws.onclose=ws.onmessage=ws.onerror=ws.onopen=null;ws.close();ws=null}
+}
+function voice(s,row){
+ quiet();$('line').textContent=s;if(!synth)return state('未提供系统朗读')
+ let token=epoch,u=new SpeechSynthesisUtterance(s);u.lang=/[\u4e00-\u9fff]/.test(s)?'zh-CN':'en-US';u.rate=.86
+ u.onstart=()=>{if(epoch!==token)return;$('pip').classList.add('talk');if(row?.end){row.ms=Math.round(performance.now()-row.end);persist()}}
+ u.onend=u.onerror=e=>{if(epoch!==token)return;$('pip').classList.remove('talk');if(e.error)state('请检查系统朗读语音')}
+ synth.speak(u)
+}
+function decide(s,execute=true){
+ let t=s.trim().toLowerCase(),id=-1,hits=[/\bearth\b|地球|回家|\bhome\b/,/\bmoon\b|月球|月亮/,/\bmars\b|火星/,/\bjupiter\b|木星/,/\bsaturn\b|土星/]
+ hits.forEach((r,i)=>{if(r.test(t))id=i})
+ let p=worlds[id<0?current:id],go=/\b(go|fly|take|visit|want|see|show|to)\b|去|飞|看|带我|回家/.test(t)
+ if(/\b(stop|wait|pause)\b|停|等等/.test(t)){if(execute)halt();return ['stop','Okay, Captain.']}
+ if(/closer|zoom in|靠近|放大|近一点/.test(t)){if(execute)zoom(true);return ['closer','Take a closer look!']}
+ if(/zoom out|back up|退远|缩小/.test(t)){if(execute)zoom(false);return ['away','Here is the whole view.']}
+ if(/don't|do not|不想|不要/.test(t))return ['chat','Where shall we go?']
+ if(/\b(why|how|what|which|is|does)\b|为什么|什么|多大|哪个/.test(t))return ['ask',/biggest|最大/.test(t)?worlds[3][5]:/what is (this|that)/.test(t)?'This is '+p[0]+'.':p[5]]
+ if(id>=0&&(go||/^(earth|moon|mars|jupiter|saturn|地球|月球|月亮|火星|木星|土星)$/.test(t.replace(/[.!?。！？，,\s]/g,'')))){if(execute)fly(id);return ['fly:'+id,'To '+p[0]+'!']}
+ if(/ice|冰/.test(t)&&current===4)return ['answer','Yes! The rings are mostly ice.']
+ if(/中文|chinese/.test(t))return ['translate',p[2]]
+ return ['chat',id>=0?p[5]:'Try saying, “Go to Mars!”']
+}
+function handle(txt,row){
+ $('heard').textContent='你 · '+txt;row.txt=txt
+ let [intent,response]=decide(txt,!row.practice)
+ row.intent=row.practice?'practice':intent
+ if(row.practice){$('hint').textContent='练习已记录 · 可在练习册核对';practice='';response='Thank you, Captain!'}
+ if(mode==='L')voice(response,row)
+ persist()
+}
+function promptAI(s){if(active&&mode!=='L'){begin(s);ws.push(JSON.stringify({end:true}))}else voice(s)}
+function arrival(){if($('auto').checked&&!pending&&!practice&&!sources.length&&!synth?.speaking&&!document.querySelector('dialog[open]'))promptAI(worlds[current][3])}
+function finish(){
+ active=false;quiet();rec?.abort();rec=null;stream?.getTracks().forEach(t=>t.stop());stream=null;node?.disconnect();ctx?.close();ctx=null;recent=[];practice='';$('hint').textContent='';$('mic').textContent='开启对话';$('mic').classList.remove('on');state('麦克风已关闭')
+}
+function fail(msg){finish();state(msg)}
+function browser(){
+ if(!Speech)return fail('不支持识别，请使用桌面 Chrome 或 Edge')
+ let r=rec=new Speech();r.lang=$('lang').value;r.interimResults=true;r.continuous=true
+ let end=0
+ r.onspeechstart=()=>{if(active)quiet()};r.onspeechend=()=>end=performance.now()
+ r.onresult=e=>{if(!active||rec!==r)return;for(let i=e.resultIndex;i<e.results.length;i++){let x=e.results[i],s=x[0].transcript.trim();if(!s)continue
+ $('heard').textContent='你 · '+s;if(x.isFinal){let row=add();row.end=end;handle(s,row);end=0}}}
+ r.onerror=e=>{if(active&&rec===r&&!['aborted','no-speech'].includes(e.error))fail('识别失败 '+e.error+' · 试试键入指令')}
+ r.onend=()=>{if(active&&rec===r)setTimeout(()=>{if(active&&r===rec)try{r.start()}catch{fail('请重新开麦')}},350)}
+ r.onstart=()=>{state('浏览器指令 · 聆听中');if($('auto').checked&&!r.greeted){r.greeted=true;voice(worlds[current][3])}}
+ r.start()
+}
+function play(base,row){
+ let bytes=Uint8Array.from(atob(base),c=>c.charCodeAt(0)),pcm=new Int16Array(bytes.buffer)
+ if(!pcm.length)return
+ let b=ctx.createBuffer(1,pcm.length,24000);b.getChannelData(0).set(Float32Array.from(pcm,x=>x/32768))
+ let a=ctx.createBufferSource();a.buffer=b;a.connect(ctx.destination);sources.push(a)
+ next=Math.max(next,ctx.currentTime+.015)
+ if(row.ms===null&&row.end){row.ms=Math.round(performance.now()-row.end+1000*(next-ctx.currentTime+(ctx.baseLatency||0)));persist()}
+ a.start(next);next+=b.duration;$('pip').classList.add('talk')
+ a.onended=()=>{sources=sources.filter(v=>v!==a);if(!sources.length)$('pip').classList.remove('talk')}
+}
+function begin(prompt=''){
+ quiet()
+ let row=pending=add(prompt),s=ws=new WebSocket('ws://127.0.0.1:8176/voice'),q=[]
+ let intro={route:mode,planet:worlds[current][0],prompt,practice:row.practice,history:recent.slice(-4)}
+ s.push=v=>s.readyState===1?s.send(v):q.push(v)
+ s.onopen=()=>{s.send(JSON.stringify(intro));q.forEach(v=>s.send(v));q=[]}
+ let ans=''
+ s.onmessage=e=>{let d=JSON.parse(e.data)
+ if(d.error){row.error=d.error;persist();return fail(d.error)}
+ if(d.transcript&&!prompt)handle(d.transcript,row)
+ if(d.text){ans+=d.text;$('line').textContent=ans}
+ if(d.audio)play(d.audio,row)
+ if(d.done){row.usage=d.usage;row.cost=d.cost;row.reply=ans;recent.push([row.txt,ans]);persist();pending=null;state(mode+' · 聆听中');if($('auto').checked&&!prompt)idle=setTimeout(()=>{if(active&&!pending&&!sources.length&&!flight&&!practice&&!document.querySelector('dialog[open]'))promptAI('Ask a new short question about what we see.')},22000)}
+ }
+ s.onclose=()=>{if(pending===row)fail('连接中断 · 请检查服务或网络')}
+ s.onerror=()=>{if(active&&ws===s)fail('语音服务连接失败')}
+}
+async function cloud(){
+ let audio=ctx=new AudioContext({sampleRate:16000});await audio.resume()
+ let media=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})
+ if(!active||ctx!==audio){media.getTracks().forEach(t=>t.stop());return}
+ stream=media;let input=ctx.createMediaStreamSource(stream),processor=node=ctx.createScriptProcessor(1024,1,1)
+ let pre=[],talk=false,loud=0,last=0,began=0
+ processor.onaudioprocess=e=>{
+ if(!active||ctx!==audio)return
+ let f=e.inputBuffer.getChannelData(0),p=Int16Array.from(f,v=>Math.max(-32768,Math.min(32767,v*32767))),vol=Math.sqrt(f.reduce((a,b)=>a+b*b,0)/f.length),now=performance.now()
+ let hot=vol>(sources.length||synth?.speaking ? .041:.016)
+ loud=hot?loud+1:0
+ if(!talk){pre.push(p.buffer);if(pre.length>5)pre.shift();if(loud<2)return
+ talk=true;began=now;last=now;begin();pre.forEach(x=>ws.push(x));pre=[];state('正在听…');return}
+ if(!ws||!pending){talk=false;return}
+ ws.push(p.buffer);if(hot)last=now
+ if(now-last>1000||now-began>13000){talk=false;loud=0;pending.end=last;ws.push(JSON.stringify({end:true}));state('正在回应…')}
+ }
+ input.connect(processor);processor.connect(ctx.destination);state(mode+' · 聆听中')
+ if($('auto').checked)promptAI(worlds[current][3])
+}
+$('mic').onclick=()=>{if(active)finish();else $('settings').showModal()}
+for(let b of document.querySelectorAll('.x'))b.onclick=()=>b.closest('dialog').close()
+$('set').onclick=()=>{finish();$('settings').showModal()}
+$('start').onclick=async()=>{
+ if(!$('agree').checked){$('warn').textContent='请先阅读并确认语音处理方式';return}
+ mode=$('route').value
+ if(mode!=='L'&&!local){$('warn').textContent='云端路线需运行本机服务';return}
+ $('settings').close();active=true;$('mic').textContent='关麦';$('mic').classList.add('on')
+ try{if(mode==='L')browser();else await cloud()}catch(e){fail('启动失败 · '+e.message)}
+}
+if(local)fetch('/status').then(r=>r.json()).then(d=>{$('cloud').textContent=d.ready?'服务已配置 · A 使用 Omni '+(d.workspace?'3.8':'3.5')+'，B 使用千问分段处理。':'未配置百炼环境变量，A/B 不可用。';if(!d.ready)for(let o of [...$('route').options].slice(1))o.disabled=true}).catch(()=>state('服务不可用'))
+$('type').onclick=()=>{finish();$('typing').showModal();$('txt').focus()}
+$('form').onsubmit=e=>{e.preventDefault();let s=$('txt').value.trim();if(!s)return;$('typing').close();$('txt').value='';let [,ans]=decide(s);$('heard').textContent='键入 · '+s;voice(ans)}
+function renderBook(){
+ let speech=rows.filter(r=>!r.prompt),weak=speech.find(r=>r.flag)||speech.find(r=>r.txt&&r.txt.split(' ').length===1&&r.check==='ok')
+ let focus=weak?.txt?.match(/earth|mars|moon|saturn|jupiter/i)?.[0]||weak?.planet||worlds[current][0]
+ practice=weak?.flag&&weak.check==='ok'&&weak.txt.split(' ').length>2?weak.txt:'I want to go to '+focus+'.'
+ $('tip').textContent=(weak?'复习上次标记的表达 · ':'本次练习 · ')+practice
+ let table='<table><tr><th>路线</th><th>轮次</th><th>整句正确</th><th>P50 / P95 ms</th><th>估算 ¥</th></tr>'
+ for(let a of ['L','A','B']){
+ let all=rows.filter(r=>r.route===a),rs=speech.filter(r=>r.route===a),checked=rs.filter(r=>r.check),times=rs.filter(r=>r.ms!=null).map(r=>r.ms).sort((x,y)=>x-y),q=f=>times[Math.ceil(times.length*f)-1]??'—',billed=all.filter(r=>Number.isFinite(r.cost))
+ table+='<tr><td>'+a+'</td><td>'+rs.length+'</td><td>'+(checked.length?checked.filter(r=>r.check==='ok').length+'/'+checked.length:'未核对')+'</td><td>'+q(.5)+' / '+q(.95)+'</td><td>'+(billed.length?billed.reduce((s,r)=>s+r.cost,0).toFixed(4)+' ('+billed.length+'/'+all.length+')':'未测')+'</td></tr>'}
+ $('stats').innerHTML=table+'</table><small>L 为浏览器。费用含主动轮，括号为有用量的轮次 / 全部。中断可能缺账。</small>'
+ $('log').replaceChildren()
+ for(let r of rows){let d=document.createElement('div');d.textContent=r.route+' · '+(r.prompt?'Pip 主动交流':r.txt||'未识别')+' · '+(r.error||r.intent||'')+(r.interrupted?' · 被打断':'')+(r.ms!=null?' · '+r.ms+' ms':'')
+ if(!r.prompt){d.append(document.createElement('br'));for(let [title,k] of [['正确','ok'],['听错','wrong'],['再练','flag']]){let b=document.createElement('button');b.textContent=title;b.classList.toggle('on',k==='flag'?!!r.flag:r.check===k);b.onclick=()=>{if(k==='flag')r.flag=!r.flag;else r.check=r.check===k?null:k;persist();renderBook()};d.append(b)}}$('log').append(d)}
+}
+$('book').onclick=()=>{finish();renderBook();$('records').showModal()}
+$('records').onclose=()=>{if(!$('hint').textContent)practice=''}
+$('demo').onclick=()=>voice(practice)
+$('again').onclick=()=>{$('hint').textContent='请跟读 · '+practice;$('records').close();$('auto').checked=false;$('settings').showModal()}
+$('clear').onclick=()=>{if(confirm('清空本机转写和本次统计？')){rows=[];try{localStorage.removeItem(key)}catch{}$('heard').textContent='';renderBook()}}
+function download(name,data){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/octet-stream'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
+$('out').onclick=()=>download('ASTRA-Practice.json',JSON.stringify(rows,null,2))
+$('get').onclick=()=>download('server.cjs',serverSource)
+$('getHtml').onclick=()=>download('ASTRA-Kids.html',cleanHtml)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)finish()})
+window.addEventListener('pagehide',finish)
+worlds.forEach(([en,cn,,,color],n)=>{let b=document.createElement('button');b.innerHTML='<i style="background:'+color+'"></i>'+en;b.title=cn;b.onclick=()=>{quiet();fly(n);voice('To '+en+'!')};$('nav').append(b)})
+$('near').onclick=()=>zoom(!close)
+$('ask').onclick=()=>promptAI(worlds[current][3])
+try{scene3d()}catch(e){console.warn(e);fallback()}
+show(4)

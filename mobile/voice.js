@@ -314,7 +314,18 @@ function socket(){
  const watchdog=setTimeout(()=>{if(!ready&&s.readyState<=1)s.close()},26000)
  s.addEventListener('close',()=>{clearTimeout(watchdog);waiting.length=0})
  s.addEventListener('message',e=>{
-  if(!ready&&JSON.parse(e.data).ready){
+  const m=JSON.parse(e.data)
+ if(active&&(s===ws||s===spare)&&mode==='C'&&(m.ready||m.done)&&binding){
+  if(m.recording===false&&binding.grant711){
+   delete binding.grant711;persist711();mark711();recordingState(false)
+   $('hint').textContent='录音授权已失效，仍可正常对话'
+  }else if(m.ready&&!ready&&m.recording&&grantNow()){
+   recordingState(true)
+   const g=binding.grant711
+   setTimeout(()=>{if(active&&binding?.grant711===g)recordingState(false)},Math.max(0,m.until711-Date.now()))
+  }
+ }
+ if(!ready&&m.ready){
    clearTimeout(watchdog);ready=true
    for(const v of waiting)send(v)
    waiting.length=0
@@ -323,8 +334,8 @@ function socket(){
  s.send=v=>{
   if(first){
    first=false
-   const grant=ticket7?{guardian7:true,ticket:ticket7}:{}
-   if(!ticket7&&record7)recordingState(false)
+   const grant=grantNow()?{proof711:grantNow().proof}:{}
+   if(!grant.proof711&&record7)recordingState(false)
    ticket7=''
    send(JSON.stringify({...grant,route:'C',planet:JSON.parse(v).planet,session:sessionId,visited,pass:familyPass,...(binding?{consent:true,code:binding.code}:{})}))
    return
@@ -342,7 +353,7 @@ function syncRoute(){
 }
 function openPanel(){
  $('record7').checked=false;$('pin7').value='';$('audioOpt').open=false
- $('audioOpt').hidden=!binding
+ mark711()
  $('settings').showModal()
  syncRoute()
  if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia)
@@ -367,13 +378,22 @@ $('start').onclick=async()=>{
  if(mode==='C'){
   if(!binding&&!field.value.trim()){$('warn').textContent='请输入家庭测试码';field.focus();return}
   if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){$('warn').textContent='此环境无法录音，请打开独立体验页。';return}
-  if(binding&&$('record7').checked){
+  if(binding&&!grantNow()&&$('record7').checked){
    ticket7=$('pin7').value.trim().toLowerCase()
    if(!/^[a-f0-9]{12}$/.test(ticket7)){$('warn').textContent='请输入管理员提供的 12 位录音码';return}
+   const b=binding,epoch=bindEpoch
+   $('start').disabled=true
+   try{
+    const g=await transmit('grant711',b.code,{guardian24:true,ticket:ticket7})
+    if(b!==binding||epoch!==bindEpoch)return
+    b.grant711=g;persist711();mark711()
+    if(!$('settings').open||document.hidden||$('route').value!=='C')return
+   }catch{$('warn').textContent='录音码无效、已使用或网络异常。可取消勾选继续对话。';return}
+   finally{ticket7='';$('start').disabled=false}
   }else ticket7=''
   familyPass=binding?'paired':field.value.trim()
  }
- $('settings').close();active=true;voiceSession=mode==='C';if(practice)track('practice');recordingState(!!ticket7);$('pin7').value='';$('record7').checked=false;$('mic').classList.add('on')
+ $('settings').close();active=true;voiceSession=mode==='C';if(practice)track('practice');recordingState(false);$('pin7').value='';$('record7').checked=false;$('mic').classList.add('on')
  state('请允许使用麦克风')
  try{if(mode==='L')browser();else await cloud()}catch(e){if(active)micFailure(e)}
 }

@@ -29,7 +29,7 @@ small,.muted{color:#566b83;font-size:13px}strong{color:#006f6f}
 <div id="dash" hidden>
 <div class="row"><select id="days"><option value="30">近 30 天</option><option value="7">近 7 天</option><option value="1">近 24 小时</option></select><select id="sessions" aria-label="选择会话"></select><button id="toggle"></button><button class="danger" id="remove">删除档案</button></div>
 <section><h2>原音复听 · 默认关闭</h2>
-<p>先向监护人说明用途并取得同意。单独发送录音码，24 小时内仅能使用一次，重新发码会撤销先前授权。开麦时由监护人勾选同意并输入，限本次连接 30 分钟。最近 120 段，7 天后不可回放，后台访问时清理。请勿外传。</p>
+<p>先向监护人说明用途并取得同意。单独发送录音码，24 小时内仅能使用一次，重新发码会撤销先前授权。开麦时由监护人勾选同意并输入，R7.11 首次同意后 24 小时内可在同一设备和档案反复开麦，家长可在「家长绑定」撤销。旧版仍限本次连接 30 分钟。最近 120 段，7 天后不可回放，后台访问时清理。请勿外传。</p>
 <div class="row"><button id="issue">生成录音码</button><button id="revoke">撤销录音授权</button><button id="purge" class="danger">清除本档原音</button></div>
 <p id="issued" role="status"></p><audio id="listen" controls hidden controlslist="nodownload"></audio><p id="playing"></p></section>
 <div id="cards" class="grid"></div>

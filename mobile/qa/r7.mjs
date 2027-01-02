@@ -69,3 +69,37 @@ assert(await x.claim7(DB,id,'socket',await issue()))
 assert(await store('last'));await api('delete',id);await api('listen',id,'last',404)
 assert.equal(sql.prepare('select count(*) n from permit7').get().n,0)
 console.log('PASS single-use grants, owner isolation, replay bytes, expiry, cap, purge and delete')
+const kid=await api('create')
+async function sync711(op,args,status=200){
+ const r=await worker.fetch(new Request('https://example.org/api/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,code:kid.code,consent:true,...args})}),env)
+ assert.equal(r.status,status);return r.json()
+}
+const redeem=async()=>{
+ const {ticket}=await api('ticket',kid.id)
+ await sync711('grant711',{ticket},400)
+ const before=Date.now()
+ const g=await sync711('grant711',{ticket,guardian24:true})
+ assert(g.expires>=before+86400000 && g.expires<=Date.now()+86400000)
+ await sync711('grant711',{ticket,guardian24:true},409)
+ return g
+}
+const grant=await redeem()
+for(const i of [1,2,3]){
+ const v=await x.resume711(DB,kid.id,grant.proof)
+ assert.equal(v.expires,grant.expires)
+ assert.notEqual(v.link,grant.proof)
+ assert(!await x.resume711(DB,other,grant.proof))
+ assert(!await x.resume711(DB,kid.id,'0'.repeat(32)))
+}
+const prev=await x.resume711(DB,kid.id,grant.proof)
+await x.log5(DB,'device',kid.id,'voice','Saturn','inside',{})
+await sync711('revoke711',{})
+assert(!await x.store7(DB,kid.id,prev.link,'device',[new Uint8Array(4)],4))
+assert(!await x.resume711(DB,kid.id,grant.proof))
+const replacement=await redeem()
+sql.exec('UPDATE permit7 SET expires=1')
+assert(!await x.resume711(DB,kid.id,replacement.proof))
+const final=await redeem()
+await api('revoke',kid.id)
+assert(!await x.resume711(DB,kid.id,final.proof))
+console.log('PASS 24h device grant, resume, no extension, expiry, guardian and admin revocation')

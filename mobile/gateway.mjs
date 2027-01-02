@@ -15,7 +15,7 @@ async function metrics(db){
  await db.prepare('DELETE FROM turns_r4 WHERE started < ?').bind(Date.now()-14*86400000).run()
 }
 function bridge(client,env,v6=false){
- let recording=false,parts=[],saved7=false
+ let recording=false,parts=[],saved7=false,permitLink=null,until711=0
  let facts={},dirty=false,cut=false,light=false
  const counts=Object.create(null)
  let child=null,scene='',said='',answer='',practice=false,qa=false,session,topic='',summary='',id='',started,commitAt,first=null,link=crypto.randomUUID()
@@ -32,7 +32,7 @@ function bridge(client,env,v6=false){
   await env.DB.prepare('INSERT INTO turns_r4 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(key,session,link,turn,started,qa?'lab':prompt?'prompt':'voice',planet,status,Math.round(size/32),first,usage?.total_tokens??null,usage?.input_tokens??null,usage?.output_tokens??null,i?.text_tokens??null,i?.audio_tokens??null,o?.audio_tokens??null,cost).run()
   if(child)await log5(env.DB,key,child,prompt?'prompt':'voice',planet,scene,{session,seq:turn,topic,status,practice,said,answer,first,cut,review,ms:Math.round(size/32),input:usage?.input_tokens,output:usage?.output_tokens,tokens:usage?.total_tokens,cost})
   if(recording&&!prompt&&status==='ok'&&child){
-   try{saved7=await store7(env.DB,child,link,key,parts,size)}catch{saved7=false}
+   try{saved7=await store7(env.DB,child,permitLink||link,key,parts,size)}catch{saved7=false}
    if(!saved7)recording=false
   }
   parts=[]
@@ -75,7 +75,7 @@ function bridge(client,env,v6=false){
  function fromCloud(raw){
   const d=JSON.parse(raw)
   if(d.type==='error')return end('百炼拒绝了请求，请检查权限或免费额度')
-  if(d.type==='session.updated'){send({ready:true});return}
+  if(d.type==='session.updated'){send({ready:true,recording,until711});return}
   if(phase!=='reply')return
   if(d.type==='conversation.item.input_audio_transcription.completed'||d.type==='conversation.item.input_audio_transcription.failed'){
    if(!gotText&&!prompt){said=(d.transcript?.trim()||'（未识别）').slice(0,1400);send({transcript:said})}
@@ -95,7 +95,10 @@ function bridge(client,env,v6=false){
   if(meta.code&&!child)return end('档案权限已失效，请重新绑定')
   if(!child&&(!env.FAMILY_PASS||meta.pass!==env.FAMILY_PASS||meta.route!=='C'))return end('测试码不正确，请重新开麦')
   if(Date.now()>=deadline)return end('免费测试已结束')
-  if(v6&&meta.guardian7===true){
+  if(v6&&child&&meta.proof711){
+   const grant=await resume711(env.DB,child,meta.proof711)
+   if(grant){recording=true;permitLink=grant.link;until711=grant.expires}
+  }else if(v6&&meta.guardian7===true){
    if(!await claim7(env.DB,child,link,meta.ticket))return end('录音授权码无效、已用或过期，请重新申请')
    recording=true
   }
@@ -164,6 +167,7 @@ export default {async fetch(req,env){
  const headers={'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'}
  if(path==='/api/admin'||path==='/api/sync')return api(req,env,path==='/api/admin').catch(()=>new Response('{}',{status:400}))
  if(path==='/admin')return new Response(ADMIN,{headers:{...headers,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'self'; media-src 'self' blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'"}})
+ if(path==='/r710')return new Response(R710,{headers:{...headers,'Content-Type':'text/html; charset=utf-8'}})
  if(path==='/r6')return new Response(SIX,{headers:{...headers,'Content-Type':'text/html; charset=utf-8'}})
  if(path==='/r5')return new Response(FIVE,{headers:{...headers,'Content-Type':'text/html; charset=utf-8'}})
  if(path==='/r4')return new Response(OLD,{headers:{...headers,'Content-Type':'text/html; charset=utf-8'}})

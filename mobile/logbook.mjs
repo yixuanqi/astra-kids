@@ -55,6 +55,7 @@ async function api(req,env,isAdmin){
  }else{
   const id=d.consent===true&&await identify(db,d.code)
   if(!id)return reply({},403)
+  if(d.op==='grant711'||d.op==='revoke711')return grant711(db,id,d,reply)
   if(d.op==='verify')return reply({ok:true,tag:id.slice(0,6).toUpperCase()})
   if(d.op==='event'&&actions.includes(d.scene)&&planets.includes(d.planet)){
    await log5(db,uid(),id,'event',d.planet,d.scene,{ack:d.scene.startsWith('ack')?acknowledgements[Number(d.scene.slice(3))]:undefined,session:String(d.session||'').replace(/[^a-f0-9-]/g,'').slice(0,36)})

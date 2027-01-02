@@ -1,4 +1,18 @@
-// No read access via a child invite. Ticket is consumed once per connection.
+// A one-time ticket may be redeemed for a scoped, non-renewable device grant.
+async function grant711(db,id,d,reply){
+ if(d.op==='revoke711'){
+  await db.prepare('DELETE FROM permit7 WHERE child=?').bind(id).run()
+  return reply({ok:true})
+ }
+ if(d.guardian24!==true||typeof d.ticket!=='string'||!/^[a-f0-9]{12}$/.test(d.ticket))return reply({},400)
+ const proof=uid(),now=Date.now(),expires=now+86400000
+ const r=await db.prepare("UPDATE permit7 SET digest=NULL,link=?,granted=?,expires=? WHERE child=? AND digest=? AND expires>? RETURNING child").bind(await hash(proof),now,expires,id,await hash(d.ticket),now).first()
+ return r?reply({proof,expires}):reply({},409)
+}
+async function resume711(db,id,proof){
+ if(!id||typeof proof!=='string'||!/^[a-f0-9]{32}$/.test(proof))return null
+ return db.prepare("SELECT link,expires FROM permit7 WHERE child=? AND link=? AND granted IS NOT NULL AND expires>?").bind(id,await hash(proof),Date.now()).first()
+}
 const life7=7*86400000
 async function setup7(db){
  await db.batch([

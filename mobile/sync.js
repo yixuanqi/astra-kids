@@ -8,7 +8,26 @@ async function transmit(op,code,data={}){
  if(!r.ok)throw Error(r.status===403?'邀请码错误或已暂停':'同步失败，请检查网络')
  return r.json()
 }
+function persist711(){
+ try{
+  const k=key+':R5-consent'
+  if(JSON.parse(localStorage.getItem(k))?.code===binding.code)localStorage.setItem(k,JSON.stringify(binding))
+ }catch{}
+}
+function grantNow(){
+ const g=binding?.grant711
+ return g?.expires>Date.now()&&/^[a-f0-9]{32}$/.test(g.proof)?g:null
+}
+function mark711(){
+ const g=grantNow()
+ const info=g?'本机录音授权至 '+new Date(g.expires).toLocaleString('zh-CN',{hour12:false})+'。开麦自动保存原音，可在家长绑定撤销。':''
+ $('grantInfo').textContent=info
+ $('recordInfo').textContent=info
+ $('audioOpt').hidden=!binding||!!g
+ $('revoke711').hidden=!binding
+}
 function markSync(){
+ mark711()
  $('paired').hidden=!binding
  $('paired').textContent=binding?'☁ '+binding.tag:''
  $('linkStatus').textContent=binding?'宇航员 '+binding.tag+' · 正在同步。此代号对应的管理员可查看后续记录。':'未同步 · 当前档案为本地模式'
@@ -59,7 +78,19 @@ $('pairNow').onclick=async()=>{
  }catch(e){if(epoch===bindEpoch)$('pairWarning').textContent=e.message}
  finally{$('pairNow').disabled=false}
 }
+$('revoke711').onclick=async()=>{
+ const b=binding
+ if(!b)return
+ finish()
+ delete b.grant711;persist711();mark711()
+ $('pairWarning').textContent='本机已停止保存，正在撤销云端授权…'
+ try{
+  await transmit('revoke711',b.code)
+  if(binding===b)$('pairWarning').textContent='录音授权和未用录音码已撤销。仍可对话，已保存的内容保留。'
+ }catch{if(binding===b)$('pairWarning').textContent='本机已停止保存。网络异常，请联网后再次点击撤销或联系管理员。'}
+}
 $('detach').onclick=()=>{
+ if(grantNow())$('revoke711').click()
  finish();bindEpoch++;binding=null
  try{localStorage.removeItem(key+':R5-consent')}catch{}
  markSync();$('pairWarning').textContent='已停止上传。历史数据可联系管理员删除。'

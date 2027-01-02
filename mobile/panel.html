@@ -4,9 +4,9 @@
 <div id="family">
 <p>可以说中文、英文，或者混着说。Pip 会用简单英语回答。试试 “带我去 Mars”。</p>
 <p id="cloudStatus"></p><button id="pairEntry">云端档案管理</button><label id="guest">家庭测试码　<input id="pass" type="password" maxlength="48" placeholder="由家长输入" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false"></label>
-<details id="audioOpt" hidden><summary>监护人选项 · 保存本次说话原音</summary>
-<p>仅用于复听和排查识别问题。项目管理员可在云端逐句回放，可能含旁人声音。只保存实际发给百炼且成功完成的语音轮次，最多最近 120 段，7 天后不可回放，下次后台访问清理。录音授权限当前连接，最长 30 分钟。关麦立即停止采集，联系管理员可提前删除。拒绝不影响对话。</p>
-<label><input type="checkbox" id="record7"> 我是监护人，已告知孩子并单独同意上述录音与回放</label>
+<p id="recordInfo" role="status"></p><details id="audioOpt" hidden><summary>监护人选项 · 24 小时录音授权</summary>
+<p>仅用于复听和排查识别问题。项目管理员可在云端逐句回放，可能含旁人声音。只保存实际发给百炼且成功完成的语音轮次，最多最近 120 段，7 天后不可回放，下次后台访问清理。本档案在此设备同意后 24 小时内，重新开麦和断线重连将自动恢复保存。关麦立即停止采集。可在「家长绑定」随时撤销，联系管理员可提前删除。拒绝不影响对话。</p>
+<label><input type="checkbox" id="record7"> 我是监护人，已告知孩子并单独同意上述 24 小时内录音与回放</label>
 <label>一次性录音码 <input type="password" id="pin7" autocomplete="off" maxlength="12" placeholder="由管理员另发"></label></details>
 <label><input type="checkbox" id="slow"> 慢说模式 · 允许约 1.4 秒停顿</label>
 </div>

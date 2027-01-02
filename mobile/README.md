@@ -1,14 +1,14 @@
-# ASTRA Kids R7.10 · 冰环飞行
+# ASTRA Kids R7.11 · 冰环飞行
 
-[进入 R7.10](https://astra-kids-flight-test.trustworthysorbet4.chatgpt.site/) · [R6.1 对照](https://astra-kids-flight-test.trustworthysorbet4.chatgpt.site/r6) · [R5 对照](https://astra-kids-flight-test.trustworthysorbet4.chatgpt.site/r5) · [R4 对照](https://astra-kids-flight-test.trustworthysorbet4.chatgpt.site/r4) · [管理页](https://astra-kids-flight-test.trustworthysorbet4.chatgpt.site/admin) · [测试包](../release/ASTRA-Kids-TapTap-R7.zip) · [验收记录](qa/R7.md)
+[进入 R7.11](https://astra-kids-flight-test.trustworthysorbet4.chatgpt.site/) · [R6.1 对照](https://astra-kids-flight-test.trustworthysorbet4.chatgpt.site/r6) · [R5 对照](https://astra-kids-flight-test.trustworthysorbet4.chatgpt.site/r5) · [R4 对照](https://astra-kids-flight-test.trustworthysorbet4.chatgpt.site/r4) · [管理页](https://astra-kids-flight-test.trustworthysorbet4.chatgpt.site/admin) · [测试包](../release/ASTRA-Kids-TapTap-R7.zip) · [验收记录](qa/R7.md)
 
-## R7.7—R7.10　家庭自测与授权复听
+## R7.7—R7.11　家庭自测与授权复听
 
 使用已绑定的代号继续测试。首次使用请在管理页新建邀请码，再由监护人从「家长绑定」进入。普通档案授权只同步文字、事件和用量。不开录音也能对话。家庭测试码不能替代档案邀请码。
 
 1. 监护人同意后，管理员选中对应档案，点击「生成录音码」，将一次性码私下交给该监护人。24 小时内有效，重新生成会作废上一份授权。
 2. 监护人陪同，在该设备的「开启对话」中展开「监护人选项」，勾选单独的录音同意，输入录音码，确认语音处理后开启麦克风。孩子无需知道管理员密码。屏幕上有录音状态提示。
-3. 仅在本次连接保存成功完成的输入语音，最长 30 分钟。切后台、关麦、断线后不会自动恢复授权。请避免采集姓名、住址、学校或旁人对话。录音包含判停后实际送入网关的前后缓冲与可能的环境声，不包含单独的 Pip 输出音轨。
+3. 首次单独同意后 24 小时内，同档案、同一客户端可重新开麦和断线重连，无需重复输入。关麦即停，不会后台录音。跨重启需记住绑定。监护人从「家长绑定」可随时撤销，撤销同时作废未用录音码。旧版 /r710 仍按单连接 30 分钟处理。请避免采集姓名、住址、学校或旁人对话。录音包含判停后实际送入网关的前后缓冲与可能的环境声，不包含单独的 Pip 输出音轨。
 4. 在管理页选择代号并刷新，在飞行时间线按句回放。播放器请求需管理员验证。单条删除及清除原音均保留文字，「撤销录音授权」停止后续原音入库。删除整份档案会同时移除绑定、文字与原音。已播放或已缓存到设备的音频无法由后台远程收回。
 5. 原音保留最近 120 段，超过 7 天不可回放，并在下一次访问管理接口时清理。存储使用同一网关的 D1 数据库。云端档案正文保留 30 天。测试版不用于无人监护的公开采集。
 

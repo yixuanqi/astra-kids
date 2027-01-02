@@ -2,7 +2,13 @@
 
 独立的儿童天文口语实验。五个天体的外观、距离和飞行时间为示意。原型用于成人先行测试。仅 C 已用合成音频验证，未验证真实儿童语音。
 
-## 手机 H5 体验版
+## R3 手机实时语音测试
+
+[打开手机体验页](https://astra-kids-flight-test.trustworthysorbet4.chatgpt.site/) · [下载 TapTap H5 测试包](release/ASTRA-Kids-Mobile-R3.zip) · [测试说明](mobile/README.md)
+
+实时语音需要家庭测试码。请家长先行测试，麦克风授权后可用中英文混说。尚未提交 TapTap。
+
+## 早期静态 H5 体验版
 
 [下载 H5 测试包](https://github.com/yixuanqi/astra-kids/raw/refs/heads/main/release/ASTRA-Kids-H5.zip) · [静态页面入口](docs/index.html)
 

@@ -29,7 +29,7 @@ small,.muted{color:#566b83;font-size:13px}strong{color:#006f6f}
 <div id="dash" hidden>
 <div class="row"><select id="days"><option value="30">近 30 天</option><option value="7">近 7 天</option><option value="1">近 24 小时</option></select><select id="sessions" aria-label="选择会话"></select><button id="toggle"></button><button class="danger" id="remove">删除档案</button></div>
 <div id="cards" class="grid"></div>
-<section><h2>开口与复习</h2><div id="language"></div><p id="advice"></p><small>统计来自语音转写。含英文专名也算英文，疑似误听请结合上下文核对，不代表发音成绩。</small></section>
+<section><h2>开口与复习</h2><div id="language"></div><p id="advice"></p><small>统计来自语音转写。含英文专名也算英文，中英混说统一标为待核对，不能据此判断孩子说错，不代表发音成绩。</small></section>
 <section><h2>每天的变化</h2><div id="daysList"></div><small>依次显示语音轮数、含英文句数和已计量 Token。青色条表示当天语音中含英语的比例，待核对转写不算英文。</small></section>
 <section><h2>探索足迹</h2><div id="events" class="row"></div><small>按操作次数统计。拖动和缩放会合并短时重复动作。</small></section>
 <section><h2>用量与响应</h2><div id="cost"></div><small>标价折算不等于实扣。首包为网关发出请求到收到模型音频，打断可能缺少用量。</small></section>
@@ -85,7 +85,7 @@ function period(){
  $('sessions').onchange()
 }
 $('days').onchange=period
-const uncertain=r=>r.kind==='voice'&&(!r.body.said||/^(呃|啊|嗯|（未识别）|cash one|cache one|cat one)[。.! ]*$/i.test(r.body.said)||r.body.status!=='ok')
+const uncertain=r=>r.kind==='voice'&&(r.body.review||!r.body.said||/^(呃|啊|嗯|（未识别）|cash one|cache one|cat one)[。.! ]*$/i.test(r.body.said)||r.body.status!=='ok')
 function render(data){
  view=data
  const days=new Map()
@@ -103,7 +103,7 @@ function render(data){
   put(row,'span',x.v+' 轮 · '+x.e+' 句 · '+x.t.toLocaleString()+' T')
  }
  if(!days.size)$('daysList').textContent='等待第一次探索'
- const turns=data.filter(r=>r.kind!=='event'),speech=turns.filter(r=>r.kind==='voice'),usable=speech.filter(r=>!uncertain(r)),en=usable.filter(r=>/[a-z]/i.test(r.body.said)),mixed=en.filter(r=>/[一-龥]/.test(r.body.said)),events=data.filter(r=>r.kind==='event'&&!r.body.ack)
+ const turns=data.filter(r=>r.kind!=='event'),speech=turns.filter(r=>r.kind==='voice'),usable=speech.filter(r=>!uncertain(r)),en=usable.filter(r=>/[a-z]/i.test(r.body.said)),mixed=speech.filter(r=>/[一-龥]/.test(r.body.said)&&/[a-z]/i.test(r.body.said)),events=data.filter(r=>r.kind==='event'&&!r.body.ack)
  const words=en.flatMap(r=>r.body.said.toLowerCase().match(/[a-z]+(?:'[a-z]+)?/g)||[])
  const sum=k=>turns.reduce((s,r)=>s+(r.body[k]||0),0)
  $('cards').replaceChildren()
@@ -133,6 +133,7 @@ function timeline(){
   put(d,'div',date(r.stamp)+'　'+r.planet+' · '+((b.ack?'本机指令':labels[r.scene])||r.topic||b.topic||''),'meta')
   if(r.kind==='event'){if(b.ack)put(d,'p','游戏确认　'+b.ack);continue}
   if(r.kind==='voice')put(d,'p','你　'+(b.said||'未获得转写'))
+  if(b.cut)put(d,'span','播放被打断','tag')
   if(uncertain(r))put(d,'span','转写待核对','tag')
   put(d,'p',(r.kind==='prompt'?'Pip 主动　':'Pip　')+(b.answer||'未返回'))
   put(d,'small',(b.tokens??'—')+' Token · '+(b.first??'—')+' ms · '+b.status+(b.practice?' · 跟读':''))

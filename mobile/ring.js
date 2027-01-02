@@ -1,5 +1,5 @@
 // The orbital view and the ice field share a camera, planet, lights and rocket.
-let ringReady=false,ringAction=()=>false,ringDepth=()=>false,ringScene=()=>current===4?'orbit':'',ringLine=()=>worlds[current][3]
+let ringLit=()=>false,ringReady=false,ringAction=()=>false,ringDepth=()=>false,ringScene=()=>current===4?'orbit':'',ringLine=()=>worlds[current][3]
 function ringCommand(t,execute){
  if(current!==4||!ringReady||/why|what|how|为什么|怎么|什么/.test(t))return
  const activeRing=ringDepth()
@@ -22,6 +22,10 @@ function ringCommand(t,execute){
  if(op){
   const msg={enter:"Let's fly in!",pause:'Holding still.',resume:'Off we go!',back:'Back to orbit!',catch:'Got it!',drop:'Let it go!',light:'Look at the light!',zoom:'Taking a closer look.',out:'Zooming out.',fast:'Speeding up!',slow:'Slowing down.',spin:'Watch it turn.'}
   if(op==='releaseHint')return ['ring:hint','Say release it to let go.']
+  if(op==='light'&&['glow','caught','inspect','dust','cracks'].includes(ringScene())){
+   const on=!/off|关灯/.test(t)
+   if(ringLit()===on)return ['ring:light',on?'Look at the light!':'The light is off.']
+  }
   if(execute&&!ringAction(op))return ['ring:hint',op==='light'?'Catch a piece of ice first!':ringLine()]
   return ['ring:'+op,msg[op]]
  }
@@ -34,6 +38,7 @@ function installRing({scene,cam,sky,planet,ship,stars}){
  let ax=0,ay=0,dx=0,dy=0,distance=0,drag=null,free=null,enterAt=0,rotation=0
  const lines={orbit:"Let's fly through Saturn's rings!",approach:'We are flying into the rings!',inside:'Look at all those pieces of ice!',caught:'We caught one! Turn it around.',inspect:'Look closely at the ice.',cracks:'A thin crack runs through the ice.',dust:'Those dark specks are dust.',glow:'Light shines through the ice!',released:'There it goes!',return:'Back to Saturn!',paused:'The ice is drifting past us.',miss:'Try a piece closer to us.'}
  const names={approach:'靠近光环',inside:'冰环穿梭',caught:'抓到了！',inspect:'近距离观察',cracks:'细看裂纹',dust:'尘埃颗粒',glow:'透光观察',released:'返回冰环',return:'返回轨道',paused:'飞船悬停',miss:'伸出机械爪'}
+ ringLit=()=>lamp
  ringDepth=()=>mode!=='orbit'
  ringScene=()=>current===4?focus:''
  ringLine=()=>current===4?lines[focus]||lines.inside:worlds[current][3]
@@ -188,7 +193,7 @@ function installRing({scene,cam,sky,planet,ship,stars}){
    if(op==='fast'||op==='slow'){speed=op==='fast'?2.3:1;paused=false;focus='inside';track(op==='fast'?'faster':'slower')}
    else return false
   }else if(mode==='holding'){
-   if(op==='light'){lamp=!lamp;notice(lamp?'glow':'inspect')}
+   if(op==='light'){lamp=!lamp;notice(lamp?'glow':'inspect',lamp)}
    else if(op==='zoom'||op==='out'){inspect=op==='zoom';notice('inspect',false);track('zoom')}
    else if(op==='spin'){rotation=Math.PI*2;track('rotate')}
    else if(op==='drop'){free={h:held,from:held.obj.position.clone(),size:held.obj.scale.x,age:0};release();mode='inside';paused=false;notice('released')}

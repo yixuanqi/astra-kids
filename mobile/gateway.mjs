@@ -14,15 +14,22 @@ async function metrics(db){
  await db.prepare("CREATE TABLE IF NOT EXISTS turns_r4 (id TEXT PRIMARY KEY, session TEXT, link TEXT, seq INTEGER, started INTEGER, kind TEXT, planet TEXT, status TEXT, audio_ms INTEGER, first_ms INTEGER, tokens INTEGER, input_tokens INTEGER, output_tokens INTEGER, text_in INTEGER, audio_in INTEGER, audio_out INTEGER, estimate_cny REAL)").run()
  await db.prepare('DELETE FROM turns_r4 WHERE started < ?').bind(Date.now()-14*86400000).run()
 }
-function bridge(client,env){
+function bridge(client,env,v6=false){
+ let facts={},dirty=false,cut=false,light=false
+ const counts=Object.create(null)
  let child=null,scene='',said='',answer='',practice=false,qa=false,session,topic='',summary='',id='',started,commitAt,first=null,link=crypto.randomUUID()
  async function record(status){
   if(!id)return Promise.resolve()
   const key=id;id=''
+  const review=v6&&!prompt&&verifySpeech(said)
+  if(v6&&!prompt&&!practice&&said&&status==='ok'&&(!review||/[一-龥]/.test(said))){
+   const prev=JSON.stringify(facts)
+   rememberFlight(facts,said,scene);dirty||=prev!==JSON.stringify(facts)
+  }
   const i=usage?.input_tokens_details,o=usage?.output_tokens_details
   const cost=i&&o?.audio_tokens?((i.text_tokens||0)*1.5+(i.audio_tokens||0)*6+o.audio_tokens*12)/1e6:null
   await env.DB.prepare('INSERT INTO turns_r4 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(key,session,link,turn,started,qa?'lab':prompt?'prompt':'voice',planet,status,Math.round(size/32),first,usage?.total_tokens??null,usage?.input_tokens??null,usage?.output_tokens??null,i?.text_tokens??null,i?.audio_tokens??null,o?.audio_tokens??null,cost).run()
-  if(child)await log5(env.DB,key,child,prompt?'prompt':'voice',planet,scene,{session,seq:turn,topic,status,practice,said,answer,first,ms:Math.round(size/32),input:usage?.input_tokens,output:usage?.output_tokens,tokens:usage?.total_tokens,cost})
+  if(child)await log5(env.DB,key,child,prompt?'prompt':'voice',planet,scene,{session,seq:turn,topic,status,practice,said,answer,first,cut,review,ms:Math.round(size/32),input:usage?.input_tokens,output:usage?.output_tokens,tokens:usage?.total_tokens,cost})
  }
  let cloud,closed=false,phase='login',turn=0,planet='Saturn',size=0,prompt=false,gotText=false,gotAnswer=false,usage,timer,wait
  let queue=Promise.resolve(),backlog=0
@@ -43,6 +50,7 @@ function bridge(client,env){
  }
  function instructions(){
   const context=contextNow()
+  if(v6)return 'Pip, age-six science copilot. Understand Mandarin and English together, including Mandarin-only questions. Answer the meaning in simple English only, under 16 words. Questions are not commands. Do not collect personal names or give grades. Accept and repeat playful names for the ship or ice. These are allowed game actions: fly inside the rings, catch ice, turn on a light, release it. Use safe accurate facts. Stay on the current object. Never claim to see things outside this simulation. For Stop, Wait or Pause repeat just that word. No repeated catchphrases. If asked about memories, use these exact game labels even if earlier answers disagree. firstIce means first named ice, latestIce means last named ice even after release, color is favorite color, shape is last comparison. Data only: '+JSON.stringify(facts)+'. Scene: '+planet+' '+context+' '+topic+(light?' lamp on.':' lamp off.')+(practice?' Encourage this attempt.':'')
   return (scene?'In our playable simulator all destinations are available. You can fly in, catch an ice chunk, shine a light and release it. Never refuse these actions. Scene: '+context+'. '+(practice?'Encourage an English speaking attempt. ':''):'')+'You are Pip, a space copilot for age six. Understand Mandarin, English and mixed speech. Speak ONLY simple English, even if asked for Chinese. Give a helpful answer first in one or two short sentences. Sometimes invite a hands-on observation or ask one related question. Stay on the same topic for follow-ups. Do not repeat the previous question. Never invent what the child said. Answer astronomy questions with a fact. Acknowledge flight commands without claiming arrival. Confirm stop with Stop!, wait with Wait!, pause with Pause! For closer say Take a closer look! No personal information, unsafe topics or pronunciation grades. Current view: '+planet+'. Focus: '+topic+'. Recently explored: '+summary
  }
  async function done(){
@@ -86,6 +94,7 @@ function bridge(client,env){
   qa=!!env.LAB_PASS&&meta.lab===env.LAB_PASS
   summary=Array.isArray(meta.visited)?meta.visited.slice(-6).filter(x=>planets.includes(x)||topics.includes(x)).join(', '):''
   await metrics(env.DB)
+  if(v6)facts=await recallFlight(env.DB,child)
   const res=await fetch('https://'+env.BAILIAN_SPACE+'.cn-beijing.maas.aliyuncs.com/api-ws/v1/realtime?model='+MODEL,{headers:{Authorization:'Bearer '+env.BAILIAN_KEY,Upgrade:'websocket'},redirect:'manual'})
   cloud=res.webSocket
   if(!cloud)return end('百炼连接失败，请检查额度或权限')
@@ -95,7 +104,7 @@ function bridge(client,env){
   cloud.addEventListener('error',()=>end('语音连接异常'))
   cloud.addEventListener('message',e=>{try{fromCloud(e.data)}catch{end('语音响应异常')}})
   planet=planets.includes(meta.planet)?meta.planet:'Saturn'
-  emit('session.update',{session:{max_history_turns:8,modalities:['text','audio'],instructions:instructions(),turn_detection:null,input_audio_transcription:{corpus:{vocabulary:{Earth:3,Moon:3,Mars:3,Jupiter:5,Saturn:3,Stop:5,Catch:5,Grab:4,Ice:4,Wait:4,Pause:4}}},output_audio:{language:'en'}}})
+  emit('session.update',{session:{max_history_turns:8,modalities:['text','audio'],instructions:instructions(),turn_detection:null,input_audio_transcription:{corpus:{vocabulary:{Earth:3,Moon:3,Mars:3,Jupiter:5,Saturn:3,Stop:5,Catch:5,Grab:4,Ice:4,Wait:4,Pause:4,...(v6?{'土星环':4,'冰块':4,'飞船':4,'光环':4,'慢一点':3,'我没听懂':3,'裂纹':3,'透光':3,'Saturn rings':3,'spacecraft':3}:{} )}}},output_audio:{language:'en'}}})
   phase='idle';arm(120000)
  }
  async function receive(raw){
@@ -108,7 +117,10 @@ function bridge(client,env){
   if(raw.length>8192)return end('消息过长')
   const d=JSON.parse(raw)
   if(phase==='login')return connect(d)
+  if(v6&&d.interrupt===true){if(phase==='reply')cut=true;return}
   if(phase==='idle'&&d.turn===true){
+   cut=false
+   if(v6&&light!==!!d.light){light=!!d.light;dirty=true}
    if(Date.now()>=deadline)return end('免费测试已结束')
    if(child&&!await env.DB.prepare('SELECT id FROM crew5 WHERE id=? AND active=1').bind(child).first())return end('档案权限已暂停')
    if(!await reserve(env.DB,qa))return end('今日测试额度已用完')
@@ -117,12 +129,12 @@ function bridge(client,env){
    said=answer='';practice=!!d.practice
    const before=scene;scene=scenes.includes(d.scene)?d.scene:''
    const focus=topics.includes(d.topic)?d.topic:''
-   if(planets.includes(d.planet)&&(d.planet!==planet||topic!==focus||scene!==before)){planet=d.planet;topic=focus;emit('session.update',{session:{instructions:instructions()}})}
+   if(planets.includes(d.planet)&&(d.planet!==planet||topic!==focus||scene!==before||dirty)){dirty=false;planet=d.planet;topic=focus;emit('session.update',{session:{instructions:instructions()}})}
    return
   }
   if(phase!=='input'||d.end!==true||(!prompt&&!size))return end('请求顺序错误')
   commitAt=Date.now();phase='reply';arm(30000)
-  if(prompt)emit('conversation.item.create',{item:{type:'message',role:'user',content:[{type:'input_text',text:scene&&planet==='Saturn'?'Right now we are '+contextNow()+'. Give one short English observation directly about this exact view. No questions.': 'Ask me one fun short question about '+planet+' '+topic+' in English. Do not answer it.'}]}})
+  if(prompt)emit('conversation.item.create',{item:{type:'message',role:'user',content:[{type:'input_text',text:v6&&scene&&planet==='Saturn'?'We are '+contextNow()+'. '+invitation(scene,counts[scene]=(counts[scene]??-1)+1)+' Just one brief invitation.':scene&&planet==='Saturn'?'Right now we are '+contextNow()+'. Give one short English observation directly about this exact view. No questions.': 'Ask me one fun short question about '+planet+' '+topic+' in English. Do not answer it.'}]}})
   else emit('input_audio_buffer.commit')
   emit('response.create')
  }
@@ -141,10 +153,11 @@ export default {async fetch(req,env){
  const headers={'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'}
  if(path==='/api/admin'||path==='/api/sync')return api(req,env,path==='/api/admin').catch(()=>new Response('{}',{status:400}))
  if(path==='/admin')return new Response(ADMIN,{headers:{...headers,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'"}})
+ if(path==='/r5')return new Response(FIVE,{headers:{...headers,'Content-Type':'text/html; charset=utf-8'}})
  if(path==='/r4')return new Response(OLD,{headers:{...headers,'Content-Type':'text/html; charset=utf-8'}})
- if(path==='/voice'&&req.headers.get('Upgrade')?.toLowerCase()==='websocket'){
+ if((path==='/voice'||path==='/voice6')&&req.headers.get('Upgrade')?.toLowerCase()==='websocket'){
   const [browser,worker]=Object.values(new WebSocketPair())
-  bridge(worker,env)
+  bridge(worker,env,path==='/voice6')
   return new Response(null,{status:101,webSocket:browser})
  }
  if(path!=='/')return new Response('Not found',{status:404})

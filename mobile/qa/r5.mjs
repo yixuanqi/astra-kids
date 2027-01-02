@@ -33,7 +33,7 @@ await event(one.code);await admin('delete',one.id)
 assert.equal((await admin('read',one.id)).length,0)
 assert.equal((await event(one.code)).status,403)
 assert.equal((await admin('list')).length,1)
-for(const [path,marker] of [['','ASTRA Kids R5'],['r4','ASTRA Kids R4'],['admin','飞行日志']]){
+for(const [path,marker] of [['','ASTRA Kids R6'],['r5','ASTRA Kids R5'],['r4','ASTRA Kids R4'],['admin','飞行日志']]){
  const r=await worker.fetch(new Request('https://example.test/'+path),env)
  assert.equal(r.status,200);const html=await r.text();assert(html.includes(marker));assert(!html.includes(env.LOGBOOK_ADMIN))
 }

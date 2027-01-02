@@ -1,6 +1,16 @@
-# ASTRA Kids R5 · 冰环飞行
+# ASTRA Kids R6 · 冰环飞行
 
-[进入 R5](https://astra-kids-flight-test.trustworthysorbet4.chatgpt.site/) · [R4 对照](https://astra-kids-flight-test.trustworthysorbet4.chatgpt.site/r4) · [管理页](https://astra-kids-flight-test.trustworthysorbet4.chatgpt.site/admin) · [测试包](../release/ASTRA-Kids-TapTap-R5.zip) · [验收记录](qa/R5.md)
+[进入 R6](https://astra-kids-flight-test.trustworthysorbet4.chatgpt.site/) · [R5 对照](https://astra-kids-flight-test.trustworthysorbet4.chatgpt.site/r5) · [R4 对照](https://astra-kids-flight-test.trustworthysorbet4.chatgpt.site/r4) · [管理页](https://astra-kids-flight-test.trustworthysorbet4.chatgpt.site/admin) · [测试包](../release/ASTRA-Kids-TapTap-R6.zip) · [验收记录](qa/R6.md)
+
+## R6.0—R6.10　同样本语音回归
+
+R5 及 R4 固定使用旧包和 /voice。R6 页面使用 /voice6，与旧版共用存储、权限和免费额度。仅用完整请求执行动作，提问默认交给 Pip。极短音可能在冰环飞行中触发保护性悬停，使用 Continue 恢复。默认判停按已说时长调整，慢说模式仍可手动开启。不要把保护悬停当作正确识别 Stop。
+
+打断时立即停止本机排播，忽略旧回复后续音频。若仍在生成，则暂存新输入，收到上一轮用量回执后继续发送。未在服务端提前终止模型生成，旧轮仍可能消耗 Token。若连续多次插话超过缓冲、异常断开或轮数到顶，仍可换连接。后台显示的中断标志不覆盖所有已经完成生成的播放打断。
+
+游戏记忆在当前连接提取飞船昵称、第一块与最近一块冰的昵称、外形比喻和偏好颜色。绑定后重连时只查对应档案最近 30 天内最多 300 条语音记录，排除标为待核对、跟读或失败的记录。仅支持有限句式和短英文标签，不能保证模型逐字引用。匿名连接没有跨会话恢复。含中英两种文字的转写保守标为待核对，后台单列混说数量。转写错误不能视为孩子的发音错误。
+
+回归用 Node 执行 mobile/qa/r6.mjs 和 mobile/qa/r5.mjs。合成测试使用 Python 3.12、espeakng-loader 0.2.4、NumPy 与 Playwright。运行 python mobile/qa/audio6.py 生成并校验全部 PCM。仅在有可用免费额度且允许真实联网测试时，为专用空白合成测试档案设置进程变量 CODE，运行 python mobile/qa/replay6.py --live。不得复用儿童档案，禁止提交本地日志和凭据。脚本在 tmp/r6-audio 生成临时测试页和结果，按 R5 实际开口时间附近调度，插话根据播放状态触发。详情见验收记录。
 
 ## R5.0—R5.5　配对和记录
 
@@ -20,7 +30,7 @@ R4 的软件包与独立路由保留原触控流程，两个版本共用实时�
 
 ## R5.10　部署与验收
 
-根目录执行 `node build.cjs`、`node mobile/build.cjs`，需要 zip 和 unzip，保留 release/ASTRA-Kids-TapTap-R4.zip 作为对照源。执行 `node mobile/qa/r5.mjs` 需 Node 22.13 或更新版本。触控回归用 Python Playwright 执行 `python mobile/test.py`，可通过 CHROMIUM 指定浏览器路径。发布包仅包含 astra-kids/index.html。
+根目录执行 `node build.cjs`、`node mobile/build.cjs`，需要 zip 和 unzip，保留 release/ASTRA-Kids-TapTap-R4.zip 与 release/ASTRA-Kids-TapTap-R5.zip 作为对照源。执行 `node mobile/qa/r5.mjs` 需 Node 22.13 或更新版本。触控回归用 Python Playwright 执行 `python mobile/test.py`，可通过 CHROMIUM 指定浏览器路径。发布包仅包含 astra-kids/index.html。
 
 Worker 使用 mobile/out/worker.mjs，D1 绑定 DB。服务端配置 BAILIAN_KEY、BAILIAN_SPACE、FAMILY_PASS、LOGBOOK_ADMIN。管理密钥应为随机高熵字符串。不得把真实凭据写入客户端、仓库、链接或日志。家庭测试无每日轮次上限。单连接最多 120 轮，客户端续连，长空闲后可能需要等待重新连接。仅北京区实时 Flash，保持百炼用完即停，2027 年 1 月 25 日零时起拒绝新轮次。
 

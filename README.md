@@ -2,6 +2,12 @@
 
 独立的儿童天文口语实验。五个天体的外观、距离和飞行时间为示意。原型用于成人先行测试。仅 C 已用合成音频验证，未验证真实儿童语音。
 
+## 手机 H5 体验版
+
+[下载 H5 测试包](https://github.com/yixuanqi/astra-kids/raw/refs/heads/main/release/ASTRA-Kids-H5.zip) · [静态页面入口](docs/index.html)
+
+浏览器指令、触控、键入与英文朗读可用于设备兼容性验证。麦克风与语音能力依赖宿主。此包不包含百炼服务或密钥。构建后执行 `node package-h5.cjs` 生成 docs 和 release 目录，需要 zip。GitHub Pages 发布源为 main 的 /docs。此包尚未提交 TapTap。
+
 ## 试玩
 
 下载 main 分支 ZIP，解压后直接打开 ASTRA-Kids.html。用鼠标拖动天体，点击下方天体启航。点击「听 Pip 说」使用系统语音。指令框支持 Go to Mars、我想去 Moon、Stop、Closer。浏览器模式仅做有限指令及朗读，可能受麦克风、网络、系统语音包及浏览器限制。建议佩戴耳机。

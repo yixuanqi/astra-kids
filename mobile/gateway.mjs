@@ -1,4 +1,4 @@
-// No recording storage. Only explicitly paired R5 sessions sync transcripts.
+// Optional R7 recordings require both a guardian grant and a single-use admin ticket.
 const MODEL='qwen-audio-3.1-realtime-flash'
 const deadline=Date.parse('2027-01-25T00:00:00+08:00')
 const planets=['Saturn','Mars','Earth','Jupiter','Moon']
@@ -15,12 +15,13 @@ async function metrics(db){
  await db.prepare('DELETE FROM turns_r4 WHERE started < ?').bind(Date.now()-14*86400000).run()
 }
 function bridge(client,env,v6=false){
+ let recording=false,parts=[],saved7=false
  let facts={},dirty=false,cut=false,light=false
  const counts=Object.create(null)
  let child=null,scene='',said='',answer='',practice=false,qa=false,session,topic='',summary='',id='',started,commitAt,first=null,link=crypto.randomUUID()
  async function record(status){
   if(!id)return Promise.resolve()
-  const key=id;id=''
+  const key=id;id='';saved7=false
   const review=v6&&!prompt&&verifySpeech(said)
   if(v6&&!prompt&&!practice&&said&&status==='ok'&&(!review||/[一-龥]/.test(said))){
    const prev=JSON.stringify(facts)
@@ -30,6 +31,11 @@ function bridge(client,env,v6=false){
   const cost=i&&o?.audio_tokens?((i.text_tokens||0)*1.5+(i.audio_tokens||0)*6+o.audio_tokens*12)/1e6:null
   await env.DB.prepare('INSERT INTO turns_r4 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(key,session,link,turn,started,qa?'lab':prompt?'prompt':'voice',planet,status,Math.round(size/32),first,usage?.total_tokens??null,usage?.input_tokens??null,usage?.output_tokens??null,i?.text_tokens??null,i?.audio_tokens??null,o?.audio_tokens??null,cost).run()
   if(child)await log5(env.DB,key,child,prompt?'prompt':'voice',planet,scene,{session,seq:turn,topic,status,practice,said,answer,first,cut,review,ms:Math.round(size/32),input:usage?.input_tokens,output:usage?.output_tokens,tokens:usage?.total_tokens,cost})
+  if(recording&&!prompt&&status==='ok'&&child){
+   try{saved7=await store7(env.DB,child,link,key,parts,size)}catch{saved7=false}
+   if(!saved7)recording=false
+  }
+  parts=[]
  }
  let cloud,closed=false,phase='login',turn=0,planet='Saturn',size=0,prompt=false,gotText=false,gotAnswer=false,usage,timer,wait
  let queue=Promise.resolve(),backlog=0
@@ -62,7 +68,7 @@ function bridge(client,env,v6=false){
   if(closed)return
   const i=usage?.input_tokens_details,o=usage?.output_tokens_details
   const cost=i&&o?.audio_tokens?((i.text_tokens||0)*1.5+(i.audio_tokens||0)*6+o.audio_tokens*12)/1e6:null
-  send({done:true,logged,session,reuse:turn<120,cost,usage:{turn,model:MODEL,omni:usage,sentSeconds:size/32000}})
+  send({done:true,saved7,recording,logged,session,reuse:turn<120,cost,usage:{turn,model:MODEL,omni:usage,sentSeconds:size/32000}})
   phase='idle';arm(120000)
   if(turn>=120)end()
  }
@@ -89,6 +95,10 @@ function bridge(client,env,v6=false){
   if(meta.code&&!child)return end('档案权限已失效，请重新绑定')
   if(!child&&(!env.FAMILY_PASS||meta.pass!==env.FAMILY_PASS||meta.route!=='C'))return end('测试码不正确，请重新开麦')
   if(Date.now()>=deadline)return end('免费测试已结束')
+  if(v6&&meta.guardian7===true){
+   if(!await claim7(env.DB,child,link,meta.ticket))return end('录音授权码无效、已用或过期，请重新申请')
+   recording=true
+  }
   phase='connecting';arm(18000)
   session=/^[a-f0-9-]{36}$/.test(meta.session||'')?meta.session:link
   qa=!!env.LAB_PASS&&meta.lab===env.LAB_PASS
@@ -111,6 +121,7 @@ function bridge(client,env,v6=false){
   if(closed)return
   if(typeof raw!=='string'){
    if(phase!=='input'||prompt||!(raw instanceof ArrayBuffer)||!raw.byteLength||raw.byteLength>16384||raw.byteLength%2||(size+=raw.byteLength)>768000)return end('音频超限')
+   if(recording)parts.push(new Uint8Array(raw).slice())
    emit('input_audio_buffer.append',{audio:btoa(String.fromCharCode(...new Uint8Array(raw)))})
    return
   }
@@ -125,7 +136,7 @@ function bridge(client,env,v6=false){
    if(child&&!await env.DB.prepare('SELECT id FROM crew5 WHERE id=? AND active=1').bind(child).first())return end('档案权限已暂停')
    if(!await reserve(env.DB,qa))return end('今日测试额度已用完')
    if(closed)return
-   turn++;id=crypto.randomUUID();started=Date.now();first=null;size=0;gotAnswer=gotText=false;usage=null;phase='input';prompt=!!d.prompt;arm(30000)
+   parts=[];turn++;id=crypto.randomUUID();started=Date.now();first=null;size=0;gotAnswer=gotText=false;usage=null;phase='input';prompt=!!d.prompt;arm(30000)
    said=answer='';practice=!!d.practice
    const before=scene;scene=scenes.includes(d.scene)?d.scene:''
    const focus=topics.includes(d.topic)?d.topic:''
@@ -152,7 +163,8 @@ export default {async fetch(req,env){
  const path=new URL(req.url).pathname
  const headers={'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'}
  if(path==='/api/admin'||path==='/api/sync')return api(req,env,path==='/api/admin').catch(()=>new Response('{}',{status:400}))
- if(path==='/admin')return new Response(ADMIN,{headers:{...headers,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'"}})
+ if(path==='/admin')return new Response(ADMIN,{headers:{...headers,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'self'; media-src 'self' blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'"}})
+ if(path==='/r6')return new Response(SIX,{headers:{...headers,'Content-Type':'text/html; charset=utf-8'}})
  if(path==='/r5')return new Response(FIVE,{headers:{...headers,'Content-Type':'text/html; charset=utf-8'}})
  if(path==='/r4')return new Response(OLD,{headers:{...headers,'Content-Type':'text/html; charset=utf-8'}})
  if((path==='/voice'||path==='/voice6')&&req.headers.get('Upgrade')?.toLowerCase()==='websocket'){

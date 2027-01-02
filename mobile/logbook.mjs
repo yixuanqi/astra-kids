@@ -30,7 +30,7 @@ async function api(req,env,isAdmin){
  if(raw.length>4096)return reply({},413)
  const d=JSON.parse(raw)
  if(isAdmin){
-  await init(db)
+  await init(db);await setup7(db)
   if(d.op==='list')return reply((await db.prepare('SELECT id,alias,created,active FROM crew5 ORDER BY created DESC').all()).results)
   if(d.op==='create'){
    const code='AK-'+uid(),id=uid(),alias='宇航员 '+id.slice(0,6).toUpperCase()
@@ -39,17 +39,19 @@ async function api(req,env,isAdmin){
   }
   if(!/^[a-f0-9]{32}$/.test(d.id))return reply({},400)
   if(d.op==='read'){
-   const data=(await db.prepare('SELECT rowid AS pos,stamp,kind,planet,scene,body FROM log5 WHERE child=? AND rowid<? ORDER BY rowid DESC LIMIT 300').bind(d.id,Number(d.before)||Number.MAX_SAFE_INTEGER).all()).results
+   const data=(await db.prepare('SELECT rowid AS pos,stamp,kind,planet,scene,body,(SELECT id FROM clip7 WHERE id=log5.id AND child=log5.child) AS clip,(SELECT granted FROM clip7 WHERE id=log5.id AND child=log5.child) AS granted FROM log5 WHERE child=? AND rowid<? ORDER BY rowid DESC LIMIT 300').bind(d.id,Number(d.before)||Number.MAX_SAFE_INTEGER).all()).results
    return reply(data.map(r=>({...r,body:JSON.parse(r.body)})))
   }
   if(d.op==='pause'||d.op==='enable'){
+   await db.prepare('DELETE FROM permit7 WHERE child=?').bind(d.id).run()
    await db.prepare('UPDATE crew5 SET active=? WHERE id=?').bind(d.op==='enable'?1:0,d.id).run()
    return reply({ok:true})
   }
   if(d.op==='delete'){
-   await db.batch([db.prepare('DELETE FROM crew5 WHERE id=?').bind(d.id),db.prepare('DELETE FROM log5 WHERE child=?').bind(d.id)])
+   await db.batch([db.prepare('DELETE FROM permit7 WHERE child=?').bind(d.id),db.prepare('DELETE FROM clip7 WHERE child=?').bind(d.id),db.prepare('DELETE FROM crew5 WHERE id=?').bind(d.id),db.prepare('DELETE FROM log5 WHERE child=?').bind(d.id)])
    return reply({ok:true})
   }
+  return admin7(db,d,reply)
  }else{
   const id=d.consent===true&&await identify(db,d.code)
   if(!id)return reply({},403)

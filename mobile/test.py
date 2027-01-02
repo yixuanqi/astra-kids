@@ -54,7 +54,13 @@ def explore(browser, width, height):
         page.locator('#form button').tap()
     say('飞进光环')
     page.wait_for_selector('#grab')
-    say('Cash one.')
+    # A homophone and negated commands must not move the claw.
+    for line in ['Cash one.', 'Do not catch one.', '我不想抓 Catch one.', 'Do not stop.']:
+        say(line)
+        expect(page.locator('#grab')).to_be_visible()
+        expect(page.locator('#torch')).to_be_hidden()
+        expect(page.locator('#drift')).to_have_text('悬停')
+    say('请帮我 Catch one.')
     page.wait_for_selector('#torch')
     say('Turn on the light.')
     expect(page.locator('#stageLabel')).to_have_text('透光观察')

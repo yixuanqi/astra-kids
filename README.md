@@ -2,9 +2,9 @@
 
 独立的儿童天文口语实验。五个天体的外观、距离和飞行时间为示意。原型用于成人先行测试。仅 C 已用合成音频验证，未验证真实儿童语音。
 
-## R6 土星语音家庭测试
+## R7.10 土星语音家庭测试
 
-[试玩](https://astra-kids-flight-test.trustworthysorbet4.chatgpt.site/) · [使用与隐私说明](mobile/README.md) · [TapTap 自测包](release/ASTRA-Kids-TapTap-R6.zip) · [R5 对照](https://astra-kids-flight-test.trustworthysorbet4.chatgpt.site/r5) · [R6 回归](mobile/qa/R6.md)
+[试玩](https://astra-kids-flight-test.trustworthysorbet4.chatgpt.site/) · [使用与隐私说明](mobile/README.md) · [TapTap 自测包](release/ASTRA-Kids-TapTap-R7.zip) · [R6.1 对照](https://astra-kids-flight-test.trustworthysorbet4.chatgpt.site/r6) · [R5 对照](https://astra-kids-flight-test.trustworthysorbet4.chatgpt.site/r5) · [R7 回归](mobile/qa/R7.md)
 
 拖动飞船，进入光环，抓取并转动冰块。监护人可选择授权云端学习档案。无需绑定也可触控探索。
 

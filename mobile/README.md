@@ -1,6 +1,18 @@
-# ASTRA Kids R6 · 冰环飞行
+# ASTRA Kids R7.10 · 冰环飞行
 
-[进入 R6](https://astra-kids-flight-test.trustworthysorbet4.chatgpt.site/) · [R5 对照](https://astra-kids-flight-test.trustworthysorbet4.chatgpt.site/r5) · [R4 对照](https://astra-kids-flight-test.trustworthysorbet4.chatgpt.site/r4) · [管理页](https://astra-kids-flight-test.trustworthysorbet4.chatgpt.site/admin) · [测试包](../release/ASTRA-Kids-TapTap-R6.zip) · [验收记录](qa/R6.md)
+[进入 R7.10](https://astra-kids-flight-test.trustworthysorbet4.chatgpt.site/) · [R6.1 对照](https://astra-kids-flight-test.trustworthysorbet4.chatgpt.site/r6) · [R5 对照](https://astra-kids-flight-test.trustworthysorbet4.chatgpt.site/r5) · [R4 对照](https://astra-kids-flight-test.trustworthysorbet4.chatgpt.site/r4) · [管理页](https://astra-kids-flight-test.trustworthysorbet4.chatgpt.site/admin) · [测试包](../release/ASTRA-Kids-TapTap-R7.zip) · [验收记录](qa/R7.md)
+
+## R7.7—R7.10　家庭自测与授权复听
+
+使用已绑定的代号继续测试。首次使用请在管理页新建邀请码，再由监护人从「家长绑定」进入。普通档案授权只同步文字、事件和用量。不开录音也能对话。家庭测试码不能替代档案邀请码。
+
+1. 监护人同意后，管理员选中对应档案，点击「生成录音码」，将一次性码私下交给该监护人。10 分钟内有效，重新生成会作废上一份授权。
+2. 监护人陪同，在该设备的「开启对话」中展开「监护人选项」，勾选单独的录音同意，输入录音码，确认语音处理后开启麦克风。孩子无需知道管理员密码。屏幕上有录音状态提示。
+3. 仅在本次连接保存成功完成的输入语音，最长 30 分钟。切后台、关麦、断线后不会自动恢复授权。请避免采集姓名、住址、学校或旁人对话。录音包含判停后实际送入网关的前后缓冲与可能的环境声，不包含单独的 Pip 输出音轨。
+4. 在管理页选择代号并刷新，在飞行时间线按句回放。播放器请求需管理员验证。单条删除及清除原音均保留文字，「撤销录音授权」停止后续原音入库。删除整份档案会同时移除绑定、文字与原音。已播放或已缓存到设备的音频无法由后台远程收回。
+5. 原音保留最近 120 段，超过 7 天不可回放，并在下一次访问管理接口时清理。存储使用同一网关的 D1 数据库。云端档案正文保留 30 天。测试版不用于无人监护的公开采集。
+
+本版继续使用百炼实时 Flash，不调用独立 ASR，不含本地关键词模型。保留浏览器回声消除、降噪及自动增益，并对比 Pip 输出与麦克风波形，尽量保护孩子插话。系统朗读本机确认语时只能依赖系统回声消除。短音不再直接悬停，听不清时可点「停止」。复现离线检查请运行 node mobile/qa/r7.mjs。实测范围与已知限制见验收记录。
 
 ## R6.0—R6.10　同样本语音回归
 
@@ -18,7 +30,7 @@ R4 的软件包与独立路由保留原触控流程，两个版本共用实时�
 
 1. 管理员用专用管理密钥进入管理页，点新建邀请码，每个孩子一次。系统用随机代号区分，不要登记真实姓名。邀请码明文只显示一次，私下发给对应的监护人。管理密钥绝不可发给测试者。无操作 15 分钟管理页退出。
 2. 监护人从游戏左上角菜单进入家长绑定。确认同意后才启用云端档案。记住绑定仅适用于个人设备。共享设备离开前请解绑。每个本地档案独立配对，个人邀请码可以代替家庭码开麦，但没有读取权限。
-3. 仅同步授权后实时模式的输入转写、Pip 模型回复、跟读标记、时间、星球、探索动作、会话与用量。应用不存原始录音，不补传本地历史。模型回复可能被游戏的本机确认替换，后台时间线单列已记录的本机指令。用户使用浏览器语音路线时没有百炼用量和云端对话正文。触控操作在已绑定时同步。网络异常时事件可能缺失，没有离线上传队列。
+3. 仅同步授权后实时模式的输入转写、Pip 模型回复、跟读标记、时间、星球、探索动作、会话与用量。R5/R6 不保存原始录音，R7 的原音授权另见上文，不补传本地历史。模型回复可能被游戏的本机确认替换，后台时间线单列已记录的本机指令。用户使用浏览器语音路线时没有百炼用量和云端对话正文。触控操作在已绑定时同步。网络异常时事件可能缺失，没有离线上传队列。
 4. 管理员可按代号、时间、会话和关键词查看，查看每日含英语比例、探索动作和复习提示。统计基于机器转写，专名也计入英文，不作发音评分。点击刷新获取最新记录。用量按每轮上报合计，缺报和打断单列。按每百万 Token 文本输入 1.5 元、音频输入 6 元、音频输出 12 元估算。免费抵扣情况以百炼账单为准。
 5. 点击游戏左上云标可停止后续同步。管理员可暂停和恢复邀请码，也能删除该代号及已同步记录。近 30 天档案在管理接口访问时清理过期行，非定时物理销毁。匿名网关计量按原有规则在建立连接时清理 14 天前的轮次，每日计数单独保留。暂停或删除后新请求会被拒绝，进行中的一轮可能已经发往模型。删除云档案不会删除设备本地副本。
 
@@ -30,7 +42,7 @@ R4 的软件包与独立路由保留原触控流程，两个版本共用实时�
 
 ## R5.10　部署与验收
 
-根目录执行 `node build.cjs`、`node mobile/build.cjs`，需要 zip 和 unzip，保留 release/ASTRA-Kids-TapTap-R4.zip 与 release/ASTRA-Kids-TapTap-R5.zip 作为对照源。执行 `node mobile/qa/r5.mjs` 需 Node 22.13 或更新版本。触控回归用 Python Playwright 执行 `python mobile/test.py`，可通过 CHROMIUM 指定浏览器路径。发布包仅包含 astra-kids/index.html。
+根目录执行 `node build.cjs`、`node mobile/build.cjs`，需要 zip 和 unzip，保留 release/ASTRA-Kids-TapTap-R4.zip 、release/ASTRA-Kids-TapTap-R5.zip 与 release/ASTRA-Kids-TapTap-R6.zip 作为对照源。执行 `node mobile/qa/r5.mjs` 需 Node 22.13 或更新版本。触控回归用 Python Playwright 执行 `python mobile/test.py`，可通过 CHROMIUM 指定浏览器路径。发布包仅包含 astra-kids/index.html。
 
 Worker 使用 mobile/out/worker.mjs，D1 绑定 DB。服务端配置 BAILIAN_KEY、BAILIAN_SPACE、FAMILY_PASS、LOGBOOK_ADMIN。管理密钥应为随机高熵字符串。不得把真实凭据写入客户端、仓库、链接或日志。家庭测试无每日轮次上限。单连接最多 120 轮，客户端续连，长空闲后可能需要等待重新连接。仅北京区实时 Flash，保持百炼用完即停，2027 年 1 月 25 日零时起拒绝新轮次。
 

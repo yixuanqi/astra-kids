@@ -4,12 +4,16 @@
 <div id="family">
 <p>可以说中文、英文，或者混着说。Pip 会用简单英语回答。试试 “带我去 Mars”。</p>
 <p id="cloudStatus"></p><button id="pairEntry">云端档案管理</button><label id="guest">家庭测试码　<input id="pass" type="password" maxlength="48" placeholder="由家长输入" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false"></label>
+<details id="audioOpt" hidden><summary>监护人选项 · 保存本次说话原音</summary>
+<p>仅用于复听和排查识别问题。项目管理员可在云端逐句回放，可能含旁人声音。只保存实际发给百炼且成功完成的语音轮次，最多最近 120 段，7 天后不可回放，下次后台访问清理。录音授权限当前连接，最长 30 分钟。关麦立即停止采集，联系管理员可提前删除。拒绝不影响对话。</p>
+<label><input type="checkbox" id="record7"> 我是监护人，已告知孩子并单独同意上述录音与回放</label>
+<label>一次性录音码 <input type="password" id="pin7" autocomplete="off" maxlength="12" placeholder="由管理员另发"></label></details>
 <label><input type="checkbox" id="slow"> 慢说模式 · 允许约 1.4 秒停顿</label>
 </div>
 <label hidden id="fallback">指令识别语言　<select id="lang"><option value="en-US">English</option><option value="zh-CN">中文</option></select></label>
 <label><input type="checkbox" id="auto" checked> Pip 主动交流</label>
 <label><input type="checkbox" id="save"> 仅在本设备保留探索进度及最近 100 条练习转写和用量，可在练习册清除</label>
-<small>请家长陪同。实时模式通过测试网关把语音和当前星球发送至阿里云百炼，网关记录匿名轮次、星球、用量、延迟和状态（14天）及每日次数，不保存录音，授权绑定后另存转写与模型回复。浏览器指令可能调用设备厂商在线服务。请勿说出姓名、学校或住址。关麦或切到后台即停止采音。</small>
+<small>请家长陪同。实时模式通过测试网关把语音和当前星球发送至阿里云百炼，网关记录匿名轮次、星球、用量、延迟和状态（14天）及每日次数，默认不保存录音，授权绑定后另存转写与模型回复。浏览器指令可能调用设备厂商在线服务。请勿说出姓名、学校或住址。关麦或切到后台即停止采音。</small>
 <label><input type="checkbox" id="agree"> 我是成人测试者或监护人，了解并同意语音处理方式</label>
 <button id="start" class="gold">开启麦克风</button><button class="x">仅触控</button>
 <div id="warn" role="status"></div><small>若应用内无法开麦，请用手机系统浏览器打开 <a id="outside" target="_blank" rel="noreferrer">独立体验页</a>。建议佩戴耳机。</small>

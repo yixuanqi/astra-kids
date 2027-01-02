@@ -1,0 +1,782 @@
+[
+  {
+    "i": 0,
+    "line": "Hi Pip! I want to see those big rings. Are they real?",
+    "d": 4.8759375,
+    "t": 15.737,
+    "sha256": "7a841016f5ed00cec2a48df9e7a0b808f08c8f1ddb6a31ced1a5dbb76a01c2bc",
+    "natural": false,
+    "gain": 1
+  },
+  {
+    "i": 1,
+    "line": "我觉得它好像一个大帽子|Is it made of ice?",
+    "d": 4.1025,
+    "t": 32.585,
+    "sha256": "29d6f91ca9699eaa894be6d3abae6390668be9329ef93e3b5fbadb35db9ee0c0",
+    "natural": false,
+    "gain": 1
+  },
+  {
+    "i": 2,
+    "line": "Let's name our spaceship Banana. Remember that name please.",
+    "d": 4.6494375,
+    "t": 45.166,
+    "sha256": "b6b54df7060de61b496adbf57d42dff4eeee12f12c45ca9489d013d9bd70d6a4",
+    "natural": false,
+    "gain": 1
+  },
+  {
+    "i": 3,
+    "line": "What is the name of our spaceship?",
+    "d": 2.42775,
+    "t": 57.111,
+    "sha256": "b9cf8308ff42f0649e8cff302aa3e9998774c6f82824cf45e38d6e6808cb666a",
+    "natural": false,
+    "gain": 0.21
+  },
+  {
+    "i": 4,
+    "line": "!等一下|Can we fly through that hole?",
+    "d": 4.045,
+    "t": 61.55,
+    "sha256": "b52c9f1d00e25377e8cbb8c11b9273ebbebf70566248d2627c2c1a12953a0a0f",
+    "natural": true,
+    "gain": 0.21
+  },
+  {
+    "tap": "tipAction"
+  },
+  {
+    "i": 6,
+    "line": "哇|So many little things. What are they made of?",
+    "d": 5.13,
+    "t": 71.664,
+    "sha256": "d58ab005cb97c0669152805a98a53b8ab87ded0052f565d1f78e3dd437207c08",
+    "natural": true,
+    "gain": 1
+  },
+  {
+    "i": 7,
+    "line": "If they are ice|650|why don't they melt in the sunshine?",
+    "d": 3.8264375,
+    "t": 82.647,
+    "sha256": "7ff443b1d2a61a0bd3ed0d6cec99f9bc05e2b06600a06c71ba46ff7720310b32",
+    "natural": false,
+    "gain": 1
+  },
+  {
+    "i": 8,
+    "line": "我有一点害怕|Can they hit us?",
+    "d": 3.4325,
+    "t": 94.979,
+    "sha256": "7c6453f5283a7e419bd808670e6cf4639acc073949c02f6ba06a8d6e48c29913",
+    "natural": false,
+    "gain": 0.21
+  },
+  {
+    "i": 9,
+    "line": "!Stop!",
+    "d": 1.83,
+    "t": 101.766,
+    "sha256": "521953759c43f1a6d4fe8ad52d59fd0364d2dbe4204496eebc4e90daf6a9aff8",
+    "natural": true,
+    "gain": 1
+  },
+  {
+    "i": 10,
+    "line": "Can we go slowly now please?",
+    "d": 2.0653125,
+    "t": 115.04,
+    "sha256": "8805a243d18de4dd86084f000eb9ba5b78acb567389441f2e1b6d527479e1ce4",
+    "natural": false,
+    "gain": 1
+  },
+  {
+    "tap": "grab"
+  },
+  {
+    "i": 12,
+    "line": "Is this a rock or a piece of ice in my hand?",
+    "d": 2.887,
+    "t": 128.528,
+    "sha256": "8c900646259afb506016bc6125c1c1ccaa136dd6a33f9413093600ab4a239838",
+    "natural": false,
+    "gain": 1
+  },
+  {
+    "i": 13,
+    "line": "Let's call this ice cookie. Its name is Cookie.",
+    "d": 4.0739375,
+    "t": 139.779,
+    "sha256": "61195dd86d2a2b1708e307f378f1439ee544ed24d1c9c239fc30f13a4eff7db1",
+    "natural": false,
+    "gain": 0.21
+  },
+  {
+    "i": 14,
+    "line": "What did I just name this piece of ice?",
+    "d": 2.5349375,
+    "t": 150.824,
+    "sha256": "ad8924ddd0e8ee5e76c223e333fece7bd372b9b599e8ac3602cf660877aa312b",
+    "natural": false,
+    "gain": 1
+  },
+  {
+    "i": 15,
+    "line": "这块冰里面|850|为什么有黑黑的小点呀",
+    "d": 6.16125,
+    "t": 161.334,
+    "sha256": "374f99094e105fcd9fa9aeb55b1f0674f8f30e0d6d0fd93bbd6369203406c673",
+    "natural": false,
+    "gain": 1
+  },
+  {
+    "i": 16,
+    "line": "!Wait! Is that chocolate or dirt?",
+    "d": 2.618375,
+    "t": 172.311,
+    "sha256": "1e62942e8bf90450e61917df55b1ca61ef7466e75d7c9742b94cae5c15131dc8",
+    "natural": false,
+    "gain": 1
+  },
+  {
+    "tap": "torch"
+  },
+  {
+    "i": 18,
+    "line": "为什么会发光呀|Is there a little star inside?",
+    "d": 4.6814375,
+    "t": 188.439,
+    "sha256": "98e9a7f975b6bf6ba449c6a64530feabb807f1f01db414ad0c2f92b9b8ecbff6",
+    "natural": false,
+    "gain": 0.21
+  },
+  {
+    "i": 19,
+    "line": "Can you see through it when I shine the light?",
+    "d": 2.2468125,
+    "t": 200.554,
+    "sha256": "7ef0988fceac0b416b0bee75554458955dd8c085cb498ad1003bda194ba54156",
+    "natural": false,
+    "gain": 1
+  },
+  {
+    "i": 20,
+    "line": "What did we call our ship at the beginning?",
+    "d": 2.8465,
+    "t": 206.719,
+    "sha256": "3b168c228657ed2458ad61eed2efd816a44fe1fd714e86cbc29d80f2cbb5541c",
+    "natural": false,
+    "gain": 1
+  },
+  {
+    "tap": "lens"
+  },
+  {
+    "i": 22,
+    "line": "I can see a line. Is it broken in half?",
+    "d": 3.1549375,
+    "t": 220.059,
+    "sha256": "58f273ee682aae40a224fa76df2a5921201b29050c7d499f6fecbdacd0f35f06",
+    "natural": false,
+    "gain": 1
+  },
+  {
+    "i": 23,
+    "line": "我想把它|650|turn it around and see the other side.",
+    "d": 5.73,
+    "t": 231.294,
+    "sha256": "0d3251aaf22adb34c3b4c8dc5aac9277c12e852983ac26ece8340f1f32471291",
+    "natural": true,
+    "gain": 0.21
+  },
+  {
+    "i": 24,
+    "line": "!No, I mean the other side. What is on it?",
+    "d": 3.440625,
+    "t": 240.029,
+    "sha256": "54e2663c258c1d2c5c2af977225794a530accc91010d35bb20280b469b161b39",
+    "natural": false,
+    "gain": 1
+  },
+  {
+    "i": 25,
+    "line": "Is this still the same ice? What did I call it?",
+    "d": 3.7316875,
+    "t": 251.795,
+    "sha256": "e625104ec48328510fdf13730fc901bc444333dac94e009a5e69037d1e7d7849",
+    "natural": false,
+    "gain": 1
+  },
+  {
+    "tap": "drop"
+  },
+  {
+    "i": 27,
+    "line": "我把它放掉了|Where is it going now?",
+    "d": 3.3334375,
+    "t": 269.548,
+    "sha256": "0afeeb8bc0153c6a606b620b7058bf12595e6b2efe181d6b003e1be4fa102523",
+    "natural": false,
+    "gain": 1
+  },
+  {
+    "i": 28,
+    "line": "Why doesn't it fall all the way down to Saturn?",
+    "d": 3.5845,
+    "t": 279.658,
+    "sha256": "f4952d18d95aa292ffa22d26481a60c5a2d37f4308f44d43ee7d2dc52b71f8a1",
+    "natural": false,
+    "gain": 0.21
+  },
+  {
+    "i": 29,
+    "line": "Catch one!",
+    "d": 0.7313125,
+    "t": 293.924,
+    "sha256": "52158bff8ca85a265603d65f7feac5bafc0260a6eb4c0f1e127c6903142a2567",
+    "natural": false,
+    "gain": 1
+  },
+  {
+    "i": 30,
+    "line": "Can I take this one home and put it in a cup?",
+    "d": 3.3105,
+    "t": 300.241,
+    "sha256": "dcbf56aae6e48059cf7b54eff0d4bab6215c01d1fc06b65c6065f7d640e22331",
+    "natural": false,
+    "gain": 1
+  },
+  {
+    "i": 31,
+    "line": "!等一等|Will it melt in my room?",
+    "d": 3.93,
+    "t": 308.91,
+    "sha256": "bd815b75f8a031d54d46a585b6fae2019fbc49549cd15fec72ddf14208a135b7",
+    "natural": true,
+    "gain": 1
+  },
+  {
+    "i": 32,
+    "line": "Turn on the light.",
+    "d": 1.0181875,
+    "t": 317.852,
+    "sha256": "5ff9896d20b7a658282f7597557887537747da69bdecbe1e2f981b2aa94c7dc6",
+    "natural": false,
+    "gain": 1
+  },
+  {
+    "i": 33,
+    "line": "现在我照着冰块|What are those dark spots?",
+    "d": 4.83,
+    "t": 322.893,
+    "sha256": "b2352bd2c7c4083f9306d7ed3f6639759edcc104da7826b8d8a1a7d32cf6c4b3",
+    "natural": true,
+    "gain": 0.21
+  },
+  {
+    "i": 34,
+    "line": "I think the ice looks like a little fish. Do you see it?",
+    "d": 3.763875,
+    "t": 336.362,
+    "sha256": "c14dbf3f6c807f0cb59c7b2ca57d977dbe57ae373c01b5c3f15b0f978a5a6016",
+    "natural": false,
+    "gain": 1
+  },
+  {
+    "i": 35,
+    "line": "What animal did I say it looks like?",
+    "d": 2.5200625,
+    "t": 347.23,
+    "sha256": "89e98b9f4a4d5a9bcdb7985ef15805549bae8c85b08313a2562da1ea61816068",
+    "natural": false,
+    "gain": 1
+  },
+  {
+    "i": 36,
+    "line": "Release it.",
+    "d": 0.638375,
+    "t": 354.574,
+    "sha256": "c36536e9def21f046ba6299cd8cc8cdcf778fab8640ec067b4e5448823fcaec0",
+    "natural": false,
+    "gain": 1
+  },
+  {
+    "tap": "leave"
+  },
+  {
+    "i": 38,
+    "line": "我又出来了|How many rings can I see from here?",
+    "d": 4.93,
+    "t": 362.121,
+    "sha256": "fa74b6377402633067eb42de5409999d3dc5d9f079c234368779bf6fd01a3432",
+    "natural": true,
+    "gain": 0.21
+  },
+  {
+    "i": 39,
+    "line": "Fly to Saturn please.",
+    "d": 1.697,
+    "t": 375.26,
+    "sha256": "c3f3fda3cf733076a63efae523fc04e6500c1d1a296d23736c53f6a0f6b06392",
+    "natural": false,
+    "gain": 1
+  },
+  {
+    "i": 40,
+    "line": "!But why is there a black line in the middle?",
+    "d": 2.4406875,
+    "t": 380.335,
+    "sha256": "d90a65d7ad8482043a85af00dc9b3223909dde6adb13ab89b580a35957d0b37d",
+    "natural": false,
+    "gain": 1
+  },
+  {
+    "i": 41,
+    "line": "我们刚才抓到的东西|What was it made of?",
+    "d": 4.0015,
+    "t": 391.993,
+    "sha256": "b16763da2c4cd22efb5a9be5d6f9850571789565762d44d1f12b9a64f74bd45b",
+    "natural": false,
+    "gain": 1
+  },
+  {
+    "i": 42,
+    "line": "Fly inside!",
+    "d": 1.0308125,
+    "t": 403.974,
+    "sha256": "7d2b4c4f30d16fac0037ac65329772ae8c76cfbfc4a5eda5f060fdc9e906ac35",
+    "natural": false,
+    "gain": 1
+  },
+  {
+    "tap": "tipAction"
+  },
+  {
+    "i": 44,
+    "line": "我想开快一点|Can we go faster please?",
+    "d": 3.92375,
+    "t": 410.991,
+    "sha256": "574be1b7af8c49ff1515929417b414b3920097cb5ab5bcf2ca6a577acf666039",
+    "natural": false,
+    "gain": 1
+  },
+  {
+    "i": 45,
+    "line": "If I jump out of my ship, will I float too?",
+    "d": 3.225125,
+    "t": 421.367,
+    "sha256": "a1ff75984d3149601dc8d345e5b467533254570edc056a2dad7c3918be1f880d",
+    "natural": false,
+    "gain": 1
+  },
+  {
+    "i": 46,
+    "line": "!Stop!",
+    "d": 1.88,
+    "t": 427.78,
+    "sha256": "d088808e0666ed2c3e64001e72e7686bf459aeeb21d3d56c7d16c615b915d75c",
+    "natural": true,
+    "gain": 0.21
+  },
+  {
+    "i": 47,
+    "line": "我现在停下来了吗|Are we still moving?",
+    "d": 3.71325,
+    "t": 437.492,
+    "sha256": "f7e2474b7ad8eb42836141d829b5629e2feee2f506ae5d4509554043fa180448",
+    "natural": false,
+    "gain": 1
+  },
+  {
+    "tap": "grab"
+  },
+  {
+    "i": 49,
+    "line": "This is my second treasure. Let's call it Blueberry.",
+    "d": 3.63575,
+    "t": 453.523,
+    "sha256": "75771b6bc9d92a11abe14e9df9b09904b690ce113347ad3e647ba025511bc5ef",
+    "natural": false,
+    "gain": 1
+  },
+  {
+    "i": 50,
+    "line": "What is the name of my new treasure?",
+    "d": 2.12475,
+    "t": 464.844,
+    "sha256": "72a64b3deaea4c7fb90fad3996f3ad878c127ef8b368b2fd7580ec74aead8446",
+    "natural": false,
+    "gain": 1
+  },
+  {
+    "i": 51,
+    "line": "你还记得第一块冰叫什么吗",
+    "d": 3.5231875,
+    "t": 472.615,
+    "sha256": "a1d0c58433b8602b10515efd41f312d1c1376599a1d3245f35148addc0525fe2",
+    "natural": false,
+    "gain": 1
+  },
+  {
+    "i": 52,
+    "line": "Why do some pieces look blue and others look white?",
+    "d": 3.56375,
+    "t": 482.439,
+    "sha256": "fbf5f4a2221bac457b324d8ba055964ba314e244dcda0ba1d34f79f83f7b813e",
+    "natural": false,
+    "gain": 1
+  },
+  {
+    "i": 53,
+    "line": "!慢一点说|I don't know that word.",
+    "d": 4.13,
+    "t": 488.356,
+    "sha256": "2957bf2f0c35dcf6949f02ea8d280ae2512e6a1ee2f1ce4ccd7ac9d6e5015ba7",
+    "natural": true,
+    "gain": 0.21
+  },
+  {
+    "tap": "torch"
+  },
+  {
+    "i": 55,
+    "line": "What did we just turn on? What does it do?",
+    "d": 3.7745625,
+    "t": 505.866,
+    "sha256": "73e9f4486de8a1575a848be23535ab6166c95f0cbbcdabe90fdd033e60eee22f",
+    "natural": false,
+    "gain": 1
+  },
+  {
+    "i": 56,
+    "line": "我觉得它|750|looks like a little window now.",
+    "d": 4.63,
+    "t": 516.531,
+    "sha256": "0a2eac2be7c919694c387684d9d108d7699da560edee267f7e7b814f7d6ebb6a",
+    "natural": true,
+    "gain": 1
+  },
+  {
+    "i": 57,
+    "line": "Can you tell me one short thing about light?",
+    "d": 2.8835625,
+    "t": 527.796,
+    "sha256": "dbdba748de376ad4bdd4f120fb02eae3da5ce790f57180f4e9a8f707a1f21f61",
+    "natural": false,
+    "gain": 1
+  },
+  {
+    "i": 58,
+    "line": "!Wait, is it hot like the sun?",
+    "d": 2.76275,
+    "t": 535.701,
+    "sha256": "0fb85ef5594dcc0b059c62ff2ab8fc8830157ce69a5130aff8a8d8933f625d58",
+    "natural": false,
+    "gain": 0.21
+  },
+  {
+    "tap": "lens"
+  },
+  {
+    "i": 60,
+    "line": "What if I put two ice cubes together? Will they stick?",
+    "d": 4.1121875,
+    "t": 545.687,
+    "sha256": "768f7169b069559bf733db77c3c4e090768f445bd82c242988b001f8a27ccd4c",
+    "natural": false,
+    "gain": 1
+  },
+  {
+    "i": 61,
+    "line": "If this one breaks into three pieces, how many will I have?",
+    "d": 3.87225,
+    "t": 563.285,
+    "sha256": "2ed7fd9e6c08d8d64686867003ef71fc3218e7cb84a9774ac18840e1db51e3a0",
+    "natural": false,
+    "gain": 1
+  },
+  {
+    "i": 62,
+    "line": "我把一块送给你|How many do I have left?",
+    "d": 4.43,
+    "t": 574.348,
+    "sha256": "56ec6456f4630ac40361722ad4312f392ea55330cd1ebdb64e6cc4532d53a490",
+    "natural": true,
+    "gain": 1
+  },
+  {
+    "tap": "drop"
+  },
+  {
+    "i": 64,
+    "line": "Look! Where did it go? Can you see it now?",
+    "d": 3.7053125,
+    "t": 592.307,
+    "sha256": "bc2547ddd8f0a8c6a03d6a594a2112d907c5ea164749d6c96a54917682692341",
+    "natural": false,
+    "gain": 1
+  },
+  {
+    "i": 65,
+    "line": "!No, I mean the ice I just let go.",
+    "d": 3.119625,
+    "t": 599.04,
+    "sha256": "0df851b61bdef7e19a39c11c620e7c0668034282273663add0e64814d3f085c5",
+    "natural": false,
+    "gain": 1
+  },
+  {
+    "i": 66,
+    "line": "How do you say|650|土星环里面有好多冰|in English?",
+    "d": 5.73,
+    "t": 610.631,
+    "sha256": "2c46b381aab01159fe10a4c3929893e339fd06588ff24f6c966b6a9a06114e1d",
+    "natural": true,
+    "gain": 1
+  },
+  {
+    "i": 67,
+    "line": "Saturn has lots of ice in its rings. Did I say it right?",
+    "d": 5.43,
+    "t": 621.64,
+    "sha256": "180c88f34ab0bfb0963574db5c383a3ec5f726abdfd32590ceb02ba56645d62b",
+    "natural": true,
+    "gain": 1
+  },
+  {
+    "tap": "leave"
+  },
+  {
+    "i": 69,
+    "line": "Why does this planet have rings and our Earth has no big rings?",
+    "d": 4.1093125,
+    "t": 637.969,
+    "sha256": "94fdf38b50cc5308993e24181b359f6da9a2a43351b800c8b8dbf597facaa986",
+    "natural": false,
+    "gain": 1
+  },
+  {
+    "i": 70,
+    "line": "我最喜欢蓝色|My favorite color is blue.",
+    "d": 4.144,
+    "t": 652.101,
+    "sha256": "c183db9659c589b03bf2ab7a091666fbb68bda8e64a3a4d41f2861744b870510",
+    "natural": false,
+    "gain": 1
+  },
+  {
+    "i": 71,
+    "line": "What is my favorite color?",
+    "d": 1.6474375,
+    "t": 663.743,
+    "sha256": "0bde77de0bb8732b004b86deda45646fe4ff40b394fdbca63da3c60cec149241",
+    "natural": false,
+    "gain": 1
+  },
+  {
+    "i": 72,
+    "line": "!Can you tell me why the planet looks yellow?",
+    "d": 2.6991875,
+    "t": 667.691,
+    "sha256": "525c85056a626adc8b2fa3482db3bb999c20b952237b8afb8a1402356c3dd1c5",
+    "natural": false,
+    "gain": 1
+  },
+  {
+    "i": 73,
+    "line": "我的飞船最开始叫什么名字呀",
+    "d": 4.630125,
+    "t": 677.894,
+    "sha256": "8965ac15316ba01919073a61c354cf6c20bdbbad7b82df1e0b108a731a2d92b2",
+    "natural": false,
+    "gain": 0.21
+  },
+  {
+    "tap": "tipAction"
+  },
+  {
+    "i": 75,
+    "line": "Can we go under the rings and look up at them?",
+    "d": 3.164625,
+    "t": 692.306,
+    "sha256": "7a02d2f4742a27a571606ef5266780b91042e2083f504ad3228c2dfb9f52af75",
+    "natural": false,
+    "gain": 1
+  },
+  {
+    "i": 76,
+    "line": "我看见了好多冰块|Which one is the biggest?",
+    "d": 4.73,
+    "t": 708.056,
+    "sha256": "60e34f7c6957b6679ae6afc5c71ef785356f09baa125baa3946bca831d7af9b5",
+    "natural": true,
+    "gain": 1
+  },
+  {
+    "i": 77,
+    "line": "!Stop!",
+    "d": 1.98,
+    "t": 714.372,
+    "sha256": "ef991d73ce1cd345ee021d9506317bef1df99a5f7c539d56ffd3d8f1eacb5441",
+    "natural": true,
+    "gain": 0.21
+  },
+  {
+    "i": 78,
+    "line": "Catch one.",
+    "d": 2.13,
+    "t": 723.385,
+    "sha256": "f607e8da8e9866244fc6f5acf7b0d588876db016d9d4a448ab77c4966c228a15",
+    "natural": true,
+    "gain": 0.21
+  },
+  {
+    "tap": "grab"
+  },
+  {
+    "i": 80,
+    "line": "I want to give this one a new name. Call it Tiger.",
+    "d": 4.33575,
+    "t": 740.696,
+    "sha256": "069b83006f7d80be7b57c7204521988a77d9ae858a4d587aa8cc25b0e144b142",
+    "natural": false,
+    "gain": 1
+  },
+  {
+    "i": 81,
+    "line": "What did I name this piece? Can you remember?",
+    "d": 3.1100625,
+    "t": 753.488,
+    "sha256": "7b48ce69bc1c96c722ac76a84af1bb0308c591fbe7c10a5c65aa06a188447817",
+    "natural": false,
+    "gain": 1
+  },
+  {
+    "i": 82,
+    "line": "我想看清楚一点|Zoom in please.",
+    "d": 3.731875,
+    "t": 762.844,
+    "sha256": "4e1a1ec2d0c9b9660c73e8d6477e28c55e49598b67df0131f05309aac9594c5e",
+    "natural": false,
+    "gain": 1
+  },
+  {
+    "i": 83,
+    "line": "这些小黑点|900|are they tiny rocks or little bugs?",
+    "d": 5.93,
+    "t": 769.763,
+    "sha256": "208e8fd501f14b4ac50643393cd323c36af818be6f585fd11ebb9a70c55d5db3",
+    "natural": true,
+    "gain": 0.21
+  },
+  {
+    "i": 84,
+    "line": "!Don't tell me yet. I want to guess. Dust?",
+    "d": 4.73,
+    "t": 782.414,
+    "sha256": "f5b549743df244dc021ab7b9726d670aa77681770dcf6e6818c4f09a722316e0",
+    "natural": true,
+    "gain": 1
+  },
+  {
+    "tap": "torch"
+  },
+  {
+    "i": 86,
+    "line": "Did I guess right? Was it dust?",
+    "d": 2.2405625,
+    "t": 804.376,
+    "sha256": "ceae6850fd35627568c9fdb143f099e84d4ed8e4df32408d0669fec8bf4ff12d",
+    "natural": false,
+    "gain": 1
+  },
+  {
+    "i": 87,
+    "line": "Can the light go through a really big thick piece of ice?",
+    "d": 3.3203125,
+    "t": 813.085,
+    "sha256": "d5a8053d246887c3a8998bbe5f76581759cb26716dfe1cf5fe924c8f7bc0fa3b",
+    "natural": false,
+    "gain": 1
+  },
+  {
+    "i": 88,
+    "line": "What color did I tell you I liked before?",
+    "d": 3.178875,
+    "t": 821.615,
+    "sha256": "16c29048bc34ba4cdd24aba030cf2636c98880261bf9ad792b7073620559e9e7",
+    "natural": false,
+    "gain": 0.21
+  },
+  {
+    "i": 89,
+    "line": "!Wait a minute. Is our light still on?",
+    "d": 2.8409375,
+    "t": 828.085,
+    "sha256": "d2a0abad84fc2041036dbc026e7eb18ed93407b5aa3d57d1ae4e5a28c2dc84f5",
+    "natural": false,
+    "gain": 1
+  },
+  {
+    "tap": "drop"
+  },
+  {
+    "i": 91,
+    "line": "If I let it go, will it go around the planet again?",
+    "d": 3.5258125,
+    "t": 840.423,
+    "sha256": "e62b15eb06bf69ea7422898b78a371e76624233d4f90eac6dfb6e3352717bbe1",
+    "natural": false,
+    "gain": 1
+  },
+  {
+    "i": 92,
+    "line": "我刚才放走的那一块冰叫什么呀",
+    "d": 4.7059375,
+    "t": 850.51,
+    "sha256": "1c4f32e96a02156d79aaf354865f00a525cd0f34b54b49f9706b139ba70667c2",
+    "natural": false,
+    "gain": 1
+  },
+  {
+    "tap": "leave"
+  },
+  {
+    "i": 94,
+    "line": "I forgot. Is Saturn bigger than Earth or smaller?",
+    "d": 3.567125,
+    "t": 863.722,
+    "sha256": "4044333349cf5893dc357ced6a8ba0002445e88734069bc244ac8918b404ffd5",
+    "natural": false,
+    "gain": 1
+  },
+  {
+    "i": 95,
+    "line": "How many Earths can fit inside it?",
+    "d": 2.48,
+    "t": 872.296,
+    "sha256": "c506f00bdc5ddd32fb0c25c2f9cc11854a97966a825294efae58ab0f9a960b39",
+    "natural": false,
+    "gain": 1
+  },
+  {
+    "i": 96,
+    "line": "!我没听懂|Can you say that with easy words?",
+    "d": 5.845,
+    "t": 877.254,
+    "sha256": "7accf3d9d867c11b52624d88d17bd8a75f3914c3df86264cbd3eef88a40f8cc2",
+    "natural": true,
+    "gain": 1
+  },
+  {
+    "i": 97,
+    "line": "How do we know there is ice if it is so far away?",
+    "d": 3.49875,
+    "t": 892.614,
+    "sha256": "74f8cba494c75e6526f2336f8c43fcb04a84b645fe5293ea0af73da708fcb78c",
+    "natural": false,
+    "gain": 1
+  }
+]

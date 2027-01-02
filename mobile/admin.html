@@ -28,12 +28,16 @@ small,.muted{color:#566b83;font-size:13px}strong{color:#006f6f}
 <section id="invite" hidden><b id="who"></b><p id="code"></p><p>仅本次可见。请私下发给对应监护人，妥善保存代号与孩子的对应关系。</p><button id="hide">已保存，隐藏</button></section>
 <div id="dash" hidden>
 <div class="row"><select id="days"><option value="30">近 30 天</option><option value="7">近 7 天</option><option value="1">近 24 小时</option></select><select id="sessions" aria-label="选择会话"></select><button id="toggle"></button><button class="danger" id="remove">删除档案</button></div>
+<section><h2>原音复听 · 默认关闭</h2>
+<p>先向监护人说明用途并取得同意。单独发送录音码，10 分钟内仅能使用一次，重新发码会撤销先前授权。开麦时由监护人勾选同意并输入，限本次连接 30 分钟。最近 120 段，7 天后不可回放，后台访问时清理。请勿外传。</p>
+<div class="row"><button id="issue">生成录音码</button><button id="revoke">撤销录音授权</button><button id="purge" class="danger">清除本档原音</button></div>
+<p id="issued" role="status"></p><audio id="listen" controls hidden controlslist="nodownload"></audio><p id="playing"></p></section>
 <div id="cards" class="grid"></div>
 <section><h2>开口与复习</h2><div id="language"></div><p id="advice"></p><small>统计来自语音转写。含英文专名也算英文，中英混说统一标为待核对，不能据此判断孩子说错，不代表发音成绩。</small></section>
 <section><h2>每天的变化</h2><div id="daysList"></div><small>依次显示语音轮数、含英文句数和已计量 Token。青色条表示当天语音中含英语的比例，待核对转写不算英文。</small></section>
 <section><h2>探索足迹</h2><div id="events" class="row"></div><small>按操作次数统计。拖动和缩放会合并短时重复动作。</small></section>
 <section><h2>用量与响应</h2><div id="cost"></div><small>标价折算不等于实扣。首包为网关发出请求到收到模型音频，打断可能缺少用量。</small></section>
-<article><div class="row"><h2>飞行时间线</h2><select id="kind"><option value="">全部</option><option value="voice">孩子说话</option><option value="prompt">Pip 主动</option><option value="event">操作</option><option value="uncertain">需核对</option></select><input id="search" placeholder="搜索对话或动作"></div><small>按最新时间排列。显示云端模型原始回复，飞行指令的本机确认、被打断片段与实际听到的内容可能不同。无录音。</small><div id="timeline"></div><button id="more">更多记录</button></article>
+<article><div class="row"><h2>飞行时间线</h2><select id="kind"><option value="">全部</option><option value="voice">孩子说话</option><option value="prompt">Pip 主动</option><option value="event">操作</option><option value="uncertain">需核对</option></select><input id="search" placeholder="搜索对话或动作"></div><small>按最新时间排列。显示云端模型原始回复，飞行指令的本机确认、被打断片段与实际听到的内容可能不同。只回放监护人另行授权的输入，含可能的背景音。</small><div id="timeline"></div><button id="more">更多记录</button></article>
 </div></div></main>
 <script>
 const $=x=>document.getElementById(x),put=(el,tag,value,css='')=>{let node=document.createElement(tag);node.textContent=value;node.className=css;el.append(node);return node}
@@ -54,6 +58,40 @@ $('add').onclick=run(async()=>{const a=await api('create');$('who').textContent=
 $('hide').onclick=()=>{$('code').textContent='';$('invite').hidden=true}
 $('toggle').onclick=run(async()=>{let id=$('kids').value;await api(crew.find(c=>c.id===id).active?'pause':'enable',{id});await load(id)})
 $('remove').onclick=run(async()=>{let id=$('kids').value,alias=crew.find(c=>c.id===id).alias;if(prompt('将永久删除 '+alias+' 的云端档案和邀请码，匿名用量统计仍保留。请输入代号末六位确认。')!==id.slice(0,6).toUpperCase())return;await api('delete',{id});$('hide').click();await load()})
+let blob7,seq7=0
+function clearPlayer(){
+ seq7++
+ const el=$('listen');$('issued').after(el);el.pause();el.hidden=true;el.removeAttribute('src');el.load()
+ if(blob7)URL.revokeObjectURL(blob7)
+ blob7=null;$('playing').textContent=''
+}
+$('issue').onclick=run(async()=>{
+ const g=generation,id=$('kids').value
+ const res=await api('ticket',{id})
+ if(g===generation)$('issued').textContent='一次性录音码　'+res.ticket+'　请私下提供给本档监护人'
+})
+for(const op of ['revoke','purge'])$(op).onclick=run(async()=>{
+ const id=$('kids').value
+ if(!confirm(op==='purge'?'撤销授权并永久删除本档所有原音？转写和用量将保留。':'停止保存后续原音并作废录音码？'))return
+ await api(op,{id});await read();$('issued').textContent=op==='purge'?'原音已清除':'授权已撤销'
+})
+function clipControls(el,r){
+ const id=$('kids').value,clip=r.clip
+
+ put(el,'small','本次授权 '+date(r.granted)+' · 仅供复习 ')
+ put(el,'button','▶ 回放原音').onclick=run(async()=>{
+  clearPlayer();const n=seq7
+  let res=await fetch('/api/admin',{method:'POST',cache:'no-store',headers:{Authorization:'Bearer '+auth,'Content-Type':'application/json'},body:JSON.stringify({op:'listen',id,clip})})
+  if(!res.ok)throw Error('录音不可用或已过期')
+  const file=await res.blob();if(n!==seq7||!el.isConnected)return
+  blob7=URL.createObjectURL(file)
+  const audio=$('listen');el.append(audio);audio.hidden=false;audio.src=blob7;await audio.play()
+ })
+ put(el,'button','删除原音').onclick=run(async()=>{
+  if(!confirm('永久删除这条原音？文字会保留。'))return
+  clearPlayer();await api('erase',{id,clip});await read()
+ })
+}
 async function load(id=$('kids').value){
  crew=await api('list');$('login').hidden=true;$('exit').hidden=$('panel').hidden=false
  $('kids').replaceChildren(...crew.map(c=>new Option(c.alias+(c.active?'':' · 已暂停'),c.id)))
@@ -61,8 +99,9 @@ async function load(id=$('kids').value){
  await read()
 }
 async function read(){
+ clearPlayer();$('issued').textContent=''
  let g=++generation,id=$('kids').value
- $('dash').hidden=true;all=[];view=[];$('timeline').replaceChildren()
+ $('dash').hidden=true;all=[];view=[];clearPlayer();$('timeline').replaceChildren()
  if(!id)return
  let before
  for(;;){
@@ -127,12 +166,13 @@ function reset(){limit=40;timeline()}
 function timeline(){
  const type=$('kind').value,q=$('search').value.trim().toLowerCase()
  const data=view.filter(r=>(!type||r.kind===type||type==='uncertain'&&uncertain(r))&&[r.body.said,r.body.answer,r.body.ack,labels[r.scene],r.planet].join(' ').toLowerCase().includes(q))
- $('timeline').replaceChildren()
+ clearPlayer();$('timeline').replaceChildren()
  for(let r of data.slice(0,limit)){
   const d=put($('timeline'),'div','','line'),b=r.body
   put(d,'div',date(r.stamp)+'　'+r.planet+' · '+((b.ack?'本机指令':labels[r.scene])||r.topic||b.topic||''),'meta')
   if(r.kind==='event'){if(b.ack)put(d,'p','游戏确认　'+b.ack);continue}
   if(r.kind==='voice')put(d,'p','你　'+(b.said||'未获得转写'))
+  if(r.clip)clipControls(d,r)
   if(b.cut)put(d,'span','播放被打断','tag')
   if(uncertain(r))put(d,'span','转写待核对','tag')
   put(d,'p',(r.kind==='prompt'?'Pip 主动　':'Pip　')+(b.answer||'未返回'))

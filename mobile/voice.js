@@ -18,6 +18,7 @@ function add(prompt=''){
 }
 function quiet(keep=false){
  if(probe){probe.onopen=probe.onmessage=null;probe.close();probe=null}
+ if(ctx)reference7.cut(ctx.currentTime)
  epoch++;clearTimeout(idle);synth?.cancel();sources.forEach(s=>{try{s.stop()}catch{}});sources=[];next=0;$('pip').classList.remove('talk')
  if(pending){pending.interrupted=true;persist();pending=null}
  if(ws&&!keep){ws.onclose=ws.onmessage=ws.onerror=ws.onopen=null;ws.close();ws=null}
@@ -56,7 +57,7 @@ function handle(txt,row){
  $('heard').textContent=mode==='C'&&decide(txt,false)[0]==='chat'&&row.short?'正在确认短词…':'你 · '+txt
  let [intent,response]=!row.practice&&heardAnswer(txt)?['answer',missions[current][6]]:decide(txt,!row.practice)
  if(intent.startsWith('ring:')||intent.startsWith('fly:')||['stop','closer','away'].includes(intent))row.control=response
- if(!row.practice&&flight&&/^(呃|嗯|（未识别）)[。.! ]*$/.test(txt)){halt();intent='pause-uncertain';$('hint').textContent='没听清，已暂停飞行。请重新说出目的地。'}
+ 
  if(intent==='ring:catch'&&/^(cash|cat|cache) /i.test(txt)){row.inferredCommand='Catch';$('heard').textContent='推测你想抓冰块 · '+txt}
  if(row.control&&binding&&!row.practice)trackControl(row.control)
  row.intent=row.practice?'practice':intent
@@ -67,7 +68,7 @@ function handle(txt,row){
 function promptAI(s){if(active&&mode!=='L'){begin(s);ws.push(JSON.stringify({end:true}))}else voice(s)}
 function arrival(){if(active&&rows[0]?.intent?.startsWith('fly:')&&Date.now()-Date.parse(rows[0].time)<25000)return;if($('auto').checked&&!pending&&!practice&&!sources.length&&!synth?.speaking&&!document.querySelector('dialog[open]'))promptAI(worlds[current][3])}
 function finish(){
- active=false;clearTimeout(warming);retries=0;familyPass='';dropWarm();quiet();rec?.abort();rec=null;stream?.getTracks().forEach(t=>t.stop());stream=null;node?.disconnect();ctx?.close();ctx=null;recent=[];practice='';$('hint').textContent='';$('mic').textContent='开启对话';$('mic').classList.remove('on');state('麦克风已关闭')
+ ticket7='';record7=false;reference7=speakerGuard();active=false;clearTimeout(warming);retries=0;familyPass='';dropWarm();quiet();rec?.abort();rec=null;stream?.getTracks().forEach(t=>t.stop());stream=null;node?.disconnect();ctx?.close();ctx=null;recent=[];practice='';$('hint').textContent='';$('mic').textContent='开启对话';$('mic').classList.remove('on');state('麦克风已关闭')
 }
 function fail(msg){finish();state(msg)}
 function browser(){
@@ -89,14 +90,13 @@ function play(base,row){
  let a=ctx.createBufferSource();a.buffer=b;a.connect(ctx.destination);sources.push(a)
  next=Math.max(next,ctx.currentTime+.015)
  if(row.ms===null&&row.end){row.ms=Math.round(performance.now()-row.end+1000*(next-ctx.currentTime+(ctx.baseLatency||0)));persist()}
- a.start(next);next+=b.duration;$('pip').classList.add('talk')
+ reference7.queue(pcm,next);a.start(next);next+=b.duration;$('pip').classList.add('talk')
  a.onended=()=>{sources=sources.filter(v=>v!==a);if(!sources.length)$('pip').classList.remove('talk')}
 }
 function endpointMs(span,interrupt=false,slow=false){
  // Keep the opening fragment alive through a child's mid-sentence pause.
  if(slow)return 1408
- if(interrupt&&span<450)return 128
- return span<310?640:span<3200?1024:640
+ return span<3200?1024:640
 }
 function stopAck(txt,answer){
  return /^(呃|啊|嗯|uh|um|（未识别）)[。.! ]*$/i.test(txt)&&/^(?:okay,? )?(?:we are )?stopping now[.!]?$/i.test(answer.trim())
@@ -130,7 +130,7 @@ function park(s){
  s.onmessage=e=>{
  if(spare!==s)return
  const d=JSON.parse(e.data)
- if(d.error){dropWarm();if(/测试码|额度|权限|余额|免费测试|拒绝/.test(d.error))fail(d.error);else reconnect()}
+ if(d.error){dropWarm();if(/录音授权|测试码|额度|权限|余额|免费测试|拒绝/.test(d.error))fail(d.error);else reconnect()}
  else if(d.ready&&active&&!pending){retries=0;state('已连接，聆听中')}
  }
  s.onclose=s.onerror=()=>{if(spare===s){dropWarm();reconnect()}}
@@ -156,7 +156,7 @@ function begin(prompt=''){
  // Never interpret the tail of a disconnected utterance as a second command.
  discardTail=!row.prompt&&!row.end
  row.error=msg;pending=null;persist()
- if(mode!=='C'||/档案权限|测试码|免费测试|配置|权限|余额|额度|invalid|denied|quota|auth/i.test(msg))return fail(msg)
+ if(mode!=='C'||/录音授权|档案权限|测试码|免费测试|配置|权限|余额|额度|invalid|denied|quota|auth/i.test(msg))return fail(msg)
  quiet();reconnect();state(msg+' · 请重说')
  }
 
@@ -180,6 +180,7 @@ function begin(prompt=''){
  }
  s.onmessage=e=>{let d=JSON.parse(e.data);if(d.ready&&ws===s&&prompt)state('正在看你发现了什么…')
  if(ws!==s||pending!==row)return
+ if(d.done&&record7&&!d.recording){recordingState(false);$('hint').textContent='录音已停，请由监护人重新授权'}
  if(d.error)return recover(d.error)
  if(s.draining){
    if(d.text)prior.partial=(prior.partial||'')+d.text
@@ -214,9 +215,6 @@ function begin(prompt=''){
  if(echo){
  row.inferredCommand=echo
  $('heard').textContent='Pip 听到的可能是 · '+echo
- if(['Stop','Pause','Wait'].includes(echo)){
- row.intent='stop-ack';ringAction('pause');halt();$('hint').textContent='已暂停 · 原话请在练习册核对'
- }
  }else if(row.short&&row.intent==='chat')$('heard').textContent='没听清，可以再说一遍吗？'
  }
  recent.push([row.txt,ans]);recent=recent.slice(-4);persist();pending=null
@@ -265,33 +263,36 @@ async function cloud(){
  if(!active||ctx!==audio){media.getTracks().forEach(t=>t.stop());return}
  stream=media;media.getAudioTracks()[0].onended=()=>{if(active&&stream===media)fail('麦克风已断开，请重新开麦')};let input=ctx.createMediaStreamSource(stream)
  discardTail=false
+ let noise=.002
  let captured=0,silent=0,pre=[],tail=[],talk=false,loud=0,last=0,began=0
  const processor=await capture(audio,f=>{
  if(!active||ctx!==audio)return
  if(talk&&(!pending||pending.prompt))talk=false
  let p=Int16Array.from(f,v=>Math.max(-32768,Math.min(32767,v*32767))),vol=Math.sqrt(f.reduce((a,b)=>a+b*b,0)/f.length),now=performance.now()
- let hot=vol>(sources.length||synth?.speaking ? .041:.016)
+ const playing=!!(sources.length||synth?.speaking)
+ const threshold=Math.max(playing?.010:.006,Math.min(.022,noise*2.6))
+ const reflected=vol>.004&&reference7.echo(f,audio.currentTime)
+ if(reflected)p.fill(0)
+ let hot=!reflected&&vol>threshold
+ if(!talk&&!playing&&!reflected&&vol<threshold)noise=.95*noise+.05*vol
  if(discardTail){
  silent=hot?0:silent+1;talk=false;pre=[];tail=[];loud=0
  if(silent>=5){discardTail=false;silent=0}
  return
  }
  loud=hot?loud+1:0
- if(!talk){pre.push(p.buffer);if(pre.length>5)pre.shift();if(loud<2)return
+ if(!talk){pre.push(p.buffer);if(pre.length>14)pre.shift();if(loud<2)return
  talk=true;captured=0;tail=[];began=now;last=now;begin()
- if(mode==='C'&&flight&&!practice){halt();pending.pausedOnSpeech=true;$('hint').textContent='听到你说话，飞船已暂停。'}
+ 
  pre.forEach(dualSend);pre=[];state('正在听…');return}
  if(!ws||!pending){talk=false;return}
  captured+=64
  if(mode==='C'&&!hot){
  tail.push(p.buffer)
- if(tail.length<=2)dualSend(p.buffer)
- if(tail.length===10&&captured-640<520&&current===4&&['inside','released'].includes(ringScene())&&!practice){
-  pending.safetyHold=ringAction('pause')
-  if(pending.safetyHold)$('hint').textContent='短音保护悬停 · 说 Continue 继续'
+ if(tail.length<=4)dualSend(p.buffer)
+
  }
- }
- else {tail.slice(2).forEach(dualSend);tail=[];dualSend(p.buffer);if(hot)last=now}
+ else {tail.slice(4).forEach(dualSend);tail=[];dualSend(p.buffer);if(hot)last=now}
  if((mode==='C'?tail.length*64>=endpointMs(captured-tail.length*64,pending.pausedOnSpeech,$('slow').checked||!!pending.practice):now-last>=1000)||now-began>21000){
  tail=[]
  talk=false;loud=0;pending.short=captured<1100;pending.end=last;pending.endpoint=Math.round(now-last);dualSend(JSON.stringify({end:true}));state('正在回应…')}
@@ -322,7 +323,10 @@ function socket(){
  s.send=v=>{
   if(first){
    first=false
-   send(JSON.stringify({route:'C',planet:JSON.parse(v).planet,session:sessionId,visited,pass:familyPass,...(binding?{consent:true,code:binding.code}:{})}))
+   const grant=ticket7?{guardian7:true,ticket:ticket7}:{}
+   if(!ticket7&&record7)recordingState(false)
+   ticket7=''
+   send(JSON.stringify({...grant,route:'C',planet:JSON.parse(v).planet,session:sessionId,visited,pass:familyPass,...(binding?{consent:true,code:binding.code}:{})}))
    return
   }
   if(ready)send(v)
@@ -337,6 +341,8 @@ function syncRoute(){
  $('warn').textContent=''
 }
 function openPanel(){
+ $('record7').checked=false;$('pin7').value='';$('audioOpt').open=false
+ $('audioOpt').hidden=!binding
  $('settings').showModal()
  syncRoute()
  if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia)
@@ -361,9 +367,13 @@ $('start').onclick=async()=>{
  if(mode==='C'){
   if(!binding&&!field.value.trim()){$('warn').textContent='请输入家庭测试码';field.focus();return}
   if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){$('warn').textContent='此环境无法录音，请打开独立体验页。';return}
+  if(binding&&$('record7').checked){
+   ticket7=$('pin7').value.trim().toLowerCase()
+   if(!/^[a-f0-9]{12}$/.test(ticket7)){$('warn').textContent='请输入管理员提供的 12 位录音码';return}
+  }else ticket7=''
   familyPass=binding?'paired':field.value.trim()
  }
- $('settings').close();active=true;voiceSession=mode==='C';if(practice)track('practice');$('mic').textContent='关麦';$('mic').classList.add('on')
+ $('settings').close();active=true;voiceSession=mode==='C';if(practice)track('practice');recordingState(!!ticket7);$('pin7').value='';$('record7').checked=false;$('mic').classList.add('on')
  state('请允许使用麦克风')
  try{if(mode==='L')browser();else await cloud()}catch(e){if(active)micFailure(e)}
 }

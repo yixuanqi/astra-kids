@@ -698,7 +698,7 @@ function endpointMs(span){
 function stopAck(txt,answer){
  return /^(呃|啊|嗯|uh|um|（未识别）)[。.! ]*$/i.test(txt)&&/^(?:okay,? )?(?:we are )?stopping now[.!]?$/i.test(answer.trim())
 }
-let spare
+let spare,discardTail=false
 function dropWarm(){
  if(!spare)return
  clearTimeout(spare.timer);spare.onopen=null;spare.close();spare=null
@@ -723,6 +723,8 @@ function begin(prompt=''){
  if(reuse){clearTimeout(s.timer);spare=null;row.preconnected=true}
  function recover(msg){
  if(pending!==row||ws!==s)return
+ // Never interpret the tail of a disconnected utterance as a second command.
+ discardTail=!row.prompt&&!row.end
  row.error=msg;pending=null;persist()
  if(mode!=='C'||/配置|权限|余额|额度|invalid|denied|quota|auth/i.test(msg))return fail(msg)
  quiet();state(msg+' · 仍在听，请重说')
@@ -781,13 +783,19 @@ async function cloud(){
  let media=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})
  if(!active||ctx!==audio){media.getTracks().forEach(t=>t.stop());return}
  stream=media;let input=ctx.createMediaStreamSource(stream)
- let pre=[],tail=[],talk=false,loud=0,last=0,began=0
+ discardTail=false
+ let silent=0,pre=[],tail=[],talk=false,loud=0,last=0,began=0
  const processor=await capture(audio,f=>{
  if(!active||ctx!==audio)return
  if(spare&&spare.planet!==current){dropWarm();warm()}
  if(talk&&(!pending||pending.prompt))talk=false
  let p=Int16Array.from(f,v=>Math.max(-32768,Math.min(32767,v*32767))),vol=Math.sqrt(f.reduce((a,b)=>a+b*b,0)/f.length),now=performance.now()
  let hot=vol>(sources.length||synth?.speaking ? .041:.016)
+ if(discardTail){
+ silent=hot?0:silent+1;talk=false;pre=[];tail=[];loud=0
+ if(silent>=5){discardTail=false;silent=0}
+ return
+ }
  loud=hot?loud+1:0
  if(!talk){pre.push(p.buffer);if(pre.length>5)pre.shift();if(loud<2)return
  talk=true;tail=[];began=now;last=now;begin()

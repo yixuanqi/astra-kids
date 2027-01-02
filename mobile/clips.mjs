@@ -27,9 +27,9 @@ async function store7(db,child,link,id,chunks,size){
 }
 async function admin7(db,d,reply){
  if(d.op==='ticket'){
-  const ticket=uid().slice(-12)
-  const r=await db.prepare('INSERT OR REPLACE INTO permit7 SELECT id,?,NULL,NULL,? FROM crew5 WHERE id=? AND active=1').bind(await hash(ticket),Date.now()+600000,d.id).run()
-  return r.meta.changes?reply({ticket}):reply({},409)
+  const ticket=uid().slice(-12),expires=Date.now()+24*60*60*1000
+  const r=await db.prepare('INSERT OR REPLACE INTO permit7 SELECT id,?,NULL,NULL,? FROM crew5 WHERE id=? AND active=1').bind(await hash(ticket),expires,d.id).run()
+  return r.meta.changes?reply({ticket,expires}):reply({},409)
  }
  if(d.op==='purge'||d.op==='revoke'){
   const ops=[db.prepare('DELETE FROM permit7 WHERE child=?').bind(d.id)]

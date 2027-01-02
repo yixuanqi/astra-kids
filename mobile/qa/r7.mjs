@@ -36,10 +36,17 @@ async function api(op,id,clip,status=200){
 }
 const {id}=await api('create'),other=(await api('create')).id
 const issue=async()=> (await api('ticket',id)).ticket
-const ticket=await issue()
+const beforeIssue=Date.now()
+const {ticket,expires}=await api('ticket',id)
+assert(expires>=beforeIssue+86400000 && expires<=Date.now()+86400000)
+const expiry=()=>sql.prepare('SELECT expires FROM permit7 WHERE child=?').get(id).expires
+assert.equal(expiry(),expires)
+const beforeRedeem=Date.now()
 assert(!await x.claim7(DB,other,'wrong',ticket))
 assert(await x.claim7(DB,id,'socket',ticket))
 assert(!await x.claim7(DB,id,'again',ticket))
+assert(expiry()>=beforeRedeem+1800000 && expiry()<=Date.now()+1800000)
+console.log('PASS 24h ticket, 30min recording')
 const store=async(i)=>{
  await x.log5(DB,i,id,'voice','Saturn','inside',{})
  return x.store7(DB,id,'socket',i,[Uint8Array.of(1,2),Uint8Array.of(3,4)],4)

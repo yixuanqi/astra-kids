@@ -2,10 +2,11 @@
 const MODEL='qwen-audio-3.1-realtime-flash'
 const deadline=Date.parse('2027-01-25T00:00:00+08:00')
 const planets=['Saturn','Mars','Earth','Jupiter','Moon']
+// Family turns are counted without a daily cap. Only dedicated QA runs are limited.
 async function reserve(db,qa){
  const day=(qa?"lab-":"")+new Date(Date.now()+28800000).toISOString().slice(0,10)
  await db.prepare('CREATE TABLE IF NOT EXISTS flight_limit (day TEXT PRIMARY KEY, turns INTEGER NOT NULL)').run()
- const row=await db.prepare('INSERT INTO flight_limit(day,turns) VALUES (?,1) ON CONFLICT(day) DO UPDATE SET turns=turns+1 WHERE turns < ? RETURNING turns').bind(day,qa?30:100).first()
+ const row=await db.prepare('INSERT INTO flight_limit(day,turns) VALUES (?,1) ON CONFLICT(day) DO UPDATE SET turns=turns+1 WHERE ? = 0 OR turns < 30 RETURNING turns').bind(day,qa?1:0).first()
  return !!row
 }
 const topics=['ocean','night','land','cloud','home','crater','light','rock','dust','gravity','rust','volcano','ice','sky','rover','storm','stripes','gas','size','wind','rings','tilt','orbit','moon','shadow']

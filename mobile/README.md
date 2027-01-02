@@ -22,4 +22,4 @@
 
 从仓库根目录执行 `node build.cjs` 和 `node mobile/build.cjs`，需要 zip。使用 Python Playwright 和 Chromium 执行 `python mobile/test.py`，可用 CHROMIUM 指定浏览器。TapTap 包仅含 astra-kids/index.html。Worker 入口为 mobile/out/worker.mjs，部署须绑定 D1 为 DB，设置 BAILIAN_KEY、BAILIAN_SPACE、FAMILY_PASS 服务端变量。自建时修改 voice.js 中的 endpoint 后重新打包。device.js 仅供历史对照。
 
-家庭每天共 100 轮，主动提问和打断也消耗轮次。北京区 qwen-audio-3.1-realtime-flash，2027 年 1 月 25 日零时起拒绝新轮次。百炼端应保持用完即停。音频回答按[百炼价格](https://help.aliyun.com/zh/model-studio/model-pricing)估算，每百万文本输入 1.5 元、音频输入 6 元、音频输出 12 元。实际费用以账单为准。
+家庭测试不设每日轮次上限，保留每日统计。独立自动化测试通道仍限每天 30 轮。北京区 qwen-audio-3.1-realtime-flash，2027 年 1 月 25 日零时起拒绝新轮次。百炼端应保持用完即停。音频回答按[百炼价格](https://help.aliyun.com/zh/model-studio/model-pricing)估算，每百万文本输入 1.5 元、音频输入 6 元、音频输出 12 元。实际费用以账单为准。

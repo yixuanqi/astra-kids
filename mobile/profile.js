@@ -1,4 +1,4 @@
-// No identity is sent to the gateway. Profile numbers are local to this browser.
+// Device slots are local. Each has its own optional guardian pairing.
 const labels=['星星','月亮','彗星']
 function readLocal(k){
  try{let d=JSON.parse(localStorage.getItem(k)||'[]');return Array.isArray(d)?d:[]}catch{return []}
@@ -10,7 +10,7 @@ function saveDiscoveries(){
 function switchSlot(i){
  if(i===slot)return
  finish();slot=i;key=originalKey+(slot?':'+slot:'')
- rows=readLocal(key).slice(0,100);$('save').checked=false;$('agree').checked=false
+ restoreBinding();rows=readLocal(key).slice(0,100);$('save').checked=false;$('agree').checked=false
  progress.fill(0);visited=[];sessionId=''
  readLocal(key+':missions').slice(0,5).forEach((v,i)=>progress[i]=[1,2,3].includes(v)?v:0)
  $('heard').textContent='';$('line').textContent=worlds[current][3];updateMission()

@@ -116,3 +116,25 @@ body.still *{animation:none!important}
 }
 #nav.flatMap{display:flex;flex-wrap:wrap;align-items:center;justify-content:center}
 #nav.flatMap button{position:static;transform:none;margin:6px}#nav.flatMap button:before{height:32px;width:32px;border-radius:50%;background:var(--color)}
+.saturn #steps,.diving main,.diving #tipAction{display:none}
+.saturn #tipAction{background:#ffda93;color:#342821;text-shadow:none;box-shadow:0 3px 28px #ffca6240}
+#paired{color:var(--aqua);font-size:12px;letter-spacing:1px}#pairWarning{color:#ffcc9a}
+#inviteCode{width:100%}#ringUI{position:fixed;inset:0;pointer-events:none}
+#telemetry{position:absolute;left:var(--edge);top:max(23vh,calc(var(--safe) + 50px));display:grid;gap:5px;text-shadow:0 1px 6px #001429}
+#telemetry small{letter-spacing:3px;color:#ffe6ab;font-weight:700;font-size:12px}
+#stageLabel{font-size:clamp(20px,3vw,36px)}
+#steerTip{font-size:clamp(12px,1.75vw,17px);color:#e2f9ff}
+#ringTools{position:absolute;right:var(--edge);bottom:calc(var(--floor) + var(--deck) + 3vh);display:grid;grid-template-columns:1fr 1fr;gap:8px;pointer-events:auto}
+#ringTools button{font-size:15px;padding:9px 15px;backdrop-filter:blur(8px)}
+#marker{position:absolute;width:58px;height:58px;transform:translate(-50%,-50%);border:2px solid #c7fffb;clip-path:polygon(0 0,34% 0,34% 34%,66% 34%,66% 0,100% 0,100% 34%,66% 34%,66% 66%,100% 66%,100% 100%,66% 100%,66% 66%,34% 66%,34% 100%,0 100%,0 66%,34% 66%,34% 34%,0 34%);border-radius:16px;filter:drop-shadow(0 0 4px #57ffe9)}
+@media(orientation:portrait){
+ #telemetry{top:calc(var(--safe) + 65px)}
+ #ringTools{display:flex;left:var(--edge);justify-content:center;gap:5px}
+ #ringTools button{font-size:14px;padding:8px 10px;flex:1}
+}
+@media(max-height:520px){
+ #ringTools{gap:6px;bottom:calc(var(--deck) + var(--floor) + 7px)}
+ #ringTools button{min-height:40px;font-size:14px;padding:6px 11px}
+ #telemetry{gap:1px}#telemetry small{font-size:10px}
+}
+@media(max-width:740px){header strong{display:none}}

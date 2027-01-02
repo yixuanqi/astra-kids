@@ -47,6 +47,15 @@ function newTrip(){
  if(stage()===2)$('line').textContent=missions[current][2]
 }
 function updateMission(){
+ document.body.classList.toggle('saturn',current===4&&ringReady)
+ if(current===4&&ringReady){
+  spotMode=ringDepth()?'':'rings';topic='rings';$('count').textContent='冰环探险'
+  $('objective').textContent='沿着光环，飞进冰块之间'
+  $('tipAction').hidden=!!flight||!!ringDepth()
+  $('tipAction').textContent='飞入光环  ↗'
+  if(ringDepth())$('target').hidden=true
+  return
+ }
  const n=current,m=missions[n],k=stage()
  topic=pages[n][k===1?[1,1,2,1,2][n]:0][0]
  $('steps').replaceChildren()
@@ -71,7 +80,7 @@ function advance(k){
 }
 function observeDrag(dx,dy){
  distanceMoved+=Math.abs(dx)+Math.abs(dy)
- if(distanceMoved>35&&stage()===0&&current===4)$('objective').textContent='试试从侧面看光环，再点光标'
+ if(distanceMoved>35)track('rotate');if(!ringReady&&distanceMoved>35&&stage()===0&&current===4)$('objective').textContent='试试从侧面看光环，再点光标'
 }
 function button(label,run){
  let b=document.createElement('button');b.textContent=label;b.onclick=run;return b
@@ -89,7 +98,7 @@ function journal(which=-1){
   if(i===which)el.className='selected'
   el.append(button('▶ 听英语',()=>{topic=tag;remember(tag);voice(en)}))
   el.append(button('问 Pip',()=>{topic=tag;remember(tag);$('journal').close();promptAI(en)}))
-  if(i===0&&stage()===1)el.append(button('开始实验  ›',()=>{$('journal').close();experiment()}))
+  if(i===0&&stage()===1&&!(ringReady&&current===4))el.append(button('开始实验  ›',()=>{$('journal').close();experiment()}))
   $('entries').append(el)
  })
  $('entries').append(button('重新探索本星球',()=>{$('journal').close();progress[current]=0;saveDiscoveries();resetScene(current);zoom(false);newTrip()}))
@@ -97,12 +106,13 @@ function journal(which=-1){
 }
 $('notes').onclick=()=>journal()
 $('target').onclick=()=>{
+ if(current===4&&ringReady&&!flight)return ringAction('enter')
  if(flight||stage()!==0)return
  advance(0);journal(0);speakFact(pages[current][0][2])
 }
-$('tipAction').onclick=()=>{if(stage()===1)experiment();else if(stage()===2)challenge();else openMap()}
+$('tipAction').onclick=()=>{if(current===4&&ringReady)return ringAction('enter');if(stage()===1)experiment();else if(stage()===2)challenge();else openMap()}
 function heardAnswer(text){
- if(stage()!==2||flight||/\b(?:not|isn't|why|what|no)\b|不是|为什么|什么/i.test(text))return false
+ if(current===4&&ringReady||stage()!==2||flight||/\b(?:not|isn't|why|what|no)\b|不是|为什么|什么/i.test(text))return false
  let m=missions[current]
  if(!m[5].test(text))return false
  advance(2)

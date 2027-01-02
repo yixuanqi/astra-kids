@@ -23,8 +23,8 @@ worlds.forEach(([en,cn,,,color],n)=>{
  let b=button(en,()=>{quiet();fly(n);voice('To '+(n===1?'the Moon':en)+'!')})
  b.append(document.createElement('small'));b.style.setProperty('--color',color);b.title=cn;$('nav').append(b)
 })
-$('near').onclick=()=>zoom(!close)
-$('ask').onclick=()=>promptAI(stage()===2?missions[current][2]:worlds[current][3])
+$('near').onclick=()=>{track('zoom');zoom(!close)}
+$('ask').onclick=()=>{track('question');promptAI(current===4?ringLine():stage()===2?missions[current][2]:worlds[current][3])}
 function fallback(){
  const c=document.createElement('canvas');$('sky').replaceWith(c);c.id='sky'
  const g=c.getContext('2d')

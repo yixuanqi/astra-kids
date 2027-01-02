@@ -1,0 +1,144 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ASTRA Kids · 飞行日志</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f8;color:#142845;font:15px/1.6 system-ui,sans-serif}
+header{background:#0d2340;color:white;padding:18px 5vw;display:flex;align-items:center;gap:12px}
+header b{letter-spacing:4px}header span{color:#ffda89}header button{margin-left:auto}main{margin:auto;max-width:1160px;padding:4vh 4vw}
+input,button,select{font:inherit;border:1px solid #d2dce7;background:white;padding:9px 14px;border-radius:12px;color:inherit;max-width:100%}
+button{cursor:pointer;font-weight:600}button:hover{border-color:#288880}button:disabled{opacity:.6}
+.primary,header button{background:#16395f;color:white;border-color:#496985}
+h1{font-size:28px;line-height:1.3;margin:.5em 0}h2{font-size:18px;margin:0 0 12px}p{margin:7px 0}
+section,form,article{background:white;border:1px solid #e0e6eb;border-radius:19px;padding:22px;margin-bottom:16px}
+form{max-width:470px;margin:10vh auto}form input{width:100%;margin:12px 0}
+small,.muted{color:#566b83;font-size:13px}strong{color:#006f6f}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(172px,1fr));gap:12px;margin:18px 0}
+.grid div{background:#fff;border:1px solid #e1e6ed;border-radius:16px;padding:16px}.grid b{display:block;font-size:26px}
+.row{display:flex;align-items:center;flex-wrap:wrap;gap:9px;margin:10px 0}
+.danger,#warn{color:#a03036}#warn{white-space:pre-wrap}#invite{background:#ffedc9;color:#543715;overflow-wrap:anywhere}
+.line{padding:15px 0;border-top:1px solid #e4ecf1;overflow-wrap:anywhere}.line .meta{color:#657994;font-size:12px}.line p{font-size:16px}
+.line:first-child{border-top:none}.tag{color:#0c635d;background:#e2f6ee;padding:3px 8px;border-radius:8px;font-size:13px}
+#events span{background:#eef4fb;padding:6px 12px;border-radius:10px}details{margin:14px 0}
+@media(max-width:540px){.grid{grid-template-columns:1fr 1fr}.grid div{padding:12px}.grid b{font-size:21px}section,article{padding:16px}header{font-size:13px}}
+</style>
+<header><span>✦</span><b>ASTRA</b> Kids　/　飞行日志<button id="exit" hidden>退出</button></header><main>
+<form id="login"><small>FAMILY OBSERVATORY</small><h1>家长与管理员</h1><p>请在自己的设备上查看。不要向测试者分享管理密钥。</p><input type="password" required autocomplete="off" placeholder="管理密钥" id="secret"><button class="primary">进入飞行日志</button></form>
+<p id="warn" role="alert"></p>
+<div id="panel" hidden>
+<div class="row"><h1>探索记录</h1><select id="kids" aria-label="选择档案"></select><button id="reload">刷新</button><button id="add" class="primary">＋ 新建邀请码</button></div>
+<p class="muted">每位孩子使用不同的邀请码。请向监护人说明用途，获授权后再绑定。仅展示近 30 天同步的数据，时间为北京时间。</p>
+<section id="invite" hidden><b id="who"></b><p id="code"></p><p>仅本次可见。请私下发给对应监护人，妥善保存代号与孩子的对应关系。</p><button id="hide">已保存，隐藏</button></section>
+<div id="dash" hidden>
+<div class="row"><select id="days"><option value="30">近 30 天</option><option value="7">近 7 天</option><option value="1">近 24 小时</option></select><select id="sessions" aria-label="选择会话"></select><button id="toggle"></button><button class="danger" id="remove">删除档案</button></div>
+<div id="cards" class="grid"></div>
+<section><h2>开口与复习</h2><div id="language"></div><p id="advice"></p><small>统计来自语音转写。含英文专名也算英文，疑似误听请结合上下文核对，不代表发音成绩。</small></section>
+<section><h2>每天的变化</h2><div id="daysList"></div><small>依次显示语音轮数、含英文句数和已计量 Token。青色条表示当天语音中含英语的比例，待核对转写不算英文。</small></section>
+<section><h2>探索足迹</h2><div id="events" class="row"></div><small>按操作次数统计。拖动和缩放会合并短时重复动作。</small></section>
+<section><h2>用量与响应</h2><div id="cost"></div><small>标价折算不等于实扣。首包为网关发出请求到收到模型音频，打断可能缺少用量。</small></section>
+<article><div class="row"><h2>飞行时间线</h2><select id="kind"><option value="">全部</option><option value="voice">孩子说话</option><option value="prompt">Pip 主动</option><option value="event">操作</option><option value="uncertain">需核对</option></select><input id="search" placeholder="搜索对话或动作"></div><small>按最新时间排列。显示云端模型原始回复，飞行指令的本机确认、被打断片段与实际听到的内容可能不同。无录音。</small><div id="timeline"></div><button id="more">更多记录</button></article>
+</div></div></main>
+<script>
+const $=x=>document.getElementById(x),put=(el,tag,value,css='')=>{let node=document.createElement(tag);node.textContent=value;node.className=css;el.append(node);return node}
+const labels={orbit:'环外',approach:'飞入光环',inside:'冰块之间',caught:'抓到冰块',inspect:'观察冰块',cracks:'裂纹',dust:'尘埃',glow:'透光观察',released:'释放冰块',return:'返回轨道',paused:'悬停',miss:'尝试抓取',steer:'驾驶转向',rotate:'转动观察',zoom:'调整距离',quiet:'安静观察',resume:'恢复飞行',opened:'家长授权同步',practice:'口语复习',look:'观察',play:'开始探索',question:'点按 Pip',stop:'手动停止',faster:'加速',slower:'减速',visit:'到达'}
+const date=t=>new Date(t).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})
+let auth='',crew=[],all=[],view=[],generation=0,limit=40,timer
+function wake(){clearTimeout(timer);if(auth)timer=setTimeout(()=>location.reload(),900000)}
+for(let evt of ['pointerdown','keydown','scroll'])window.addEventListener(evt,wake)
+async function api(op,args={}){
+ let r=await fetch('/api/admin',{method:'POST',headers:{Authorization:'Bearer '+auth,'Content-Type':'application/json'},body:JSON.stringify({op,...args})})
+ if(!r.ok)throw Error(r.status===403?'管理密钥无效':'读取失败，请检查网络后重试')
+ return r.json()
+}
+function run(f){return async e=>{e.preventDefault();$('warn').textContent='';let b=e.currentTarget;b.disabled=true;try{await f()}catch(err){$('warn').textContent=err.message}finally{b.disabled=false}}}
+$('login').onsubmit=run(async()=>{auth=$('secret').value.trim();$('secret').value='';await load();wake()})
+$('exit').onclick=()=>location.reload()
+$('add').onclick=run(async()=>{const a=await api('create');$('who').textContent=a.alias+' · 仅写入邀请码';$('code').textContent=a.code;$('invite').hidden=false;await load(a.id)})
+$('hide').onclick=()=>{$('code').textContent='';$('invite').hidden=true}
+$('toggle').onclick=run(async()=>{let id=$('kids').value;await api(crew.find(c=>c.id===id).active?'pause':'enable',{id});await load(id)})
+$('remove').onclick=run(async()=>{let id=$('kids').value,alias=crew.find(c=>c.id===id).alias;if(prompt('将永久删除 '+alias+' 的云端档案和邀请码，匿名用量统计仍保留。请输入代号末六位确认。')!==id.slice(0,6).toUpperCase())return;await api('delete',{id});$('hide').click();await load()})
+async function load(id=$('kids').value){
+ crew=await api('list');$('login').hidden=true;$('exit').hidden=$('panel').hidden=false
+ $('kids').replaceChildren(...crew.map(c=>new Option(c.alias+(c.active?'':' · 已暂停'),c.id)))
+ if(crew.some(c=>c.id===id))$('kids').value=id
+ await read()
+}
+async function read(){
+ let g=++generation,id=$('kids').value
+ $('dash').hidden=true;all=[];view=[];$('timeline').replaceChildren()
+ if(!id)return
+ let before
+ for(;;){
+  let a=await api('read',{id,before})
+  if(g!==generation)return
+  all.push(...a)
+  if(a.length<300)break
+  before=a.at(-1).pos
+ }
+ $('toggle').textContent=crew.find(c=>c.id===id).active?'暂停同步':'恢复同步'
+ $('dash').hidden=false;$('search').value='';$('kind').value='';period()
+}
+$('reload').onclick=run(()=>load());$('kids').onchange=run(async()=>{$('hide').click();await read()})
+function period(){
+ let data=all.filter(r=>Date.now()-r.stamp<+$('days').value*86400000)
+ let sessions=new Map()
+ for(let r of data)if(r.body.session)sessions.set(r.body.session,date(r.stamp))
+ $('sessions').replaceChildren(new Option('全部会话 · '+sessions.size,''),...[...sessions].map(([k,v])=>new Option(v+' · '+k.slice(0,4),k)))
+ $('sessions').onchange=()=>render(data.filter(r=>!$('sessions').value||r.body.session===$('sessions').value))
+ $('sessions').onchange()
+}
+$('days').onchange=period
+const uncertain=r=>r.kind==='voice'&&(!r.body.said||/^(呃|啊|嗯|（未识别）|cash one|cache one|cat one)[。.! ]*$/i.test(r.body.said)||r.body.status!=='ok')
+function render(data){
+ view=data
+ const days=new Map()
+ for(const r of data){
+  const k=new Date(r.stamp+28800000).toISOString().slice(0,10)
+  if(!days.has(k))days.set(k,{v:0,e:0,t:0})
+  let x=days.get(k);x.t+=r.body.tokens||0
+  if(r.kind==='voice'){x.v++;if(!uncertain(r)&&/[a-z]/i.test(r.body.said))x.e++}
+ }
+ $('daysList').replaceChildren()
+ for(let [k,x] of days){
+  let row=put($('daysList'),'div','','row')
+  put(row,'b',k.slice(5));let meter=put(row,'span','');meter.style.cssText='flex:1;min-width:50px;border-radius:7px;height:9px;background:#e7edf5;overflow:hidden'
+  let bar=put(meter,'div','');bar.style.cssText='height:100%;background:#199990;width:'+100*x.e/(x.v||1)+'%'
+  put(row,'span',x.v+' 轮 · '+x.e+' 句 · '+x.t.toLocaleString()+' T')
+ }
+ if(!days.size)$('daysList').textContent='等待第一次探索'
+ const turns=data.filter(r=>r.kind!=='event'),speech=turns.filter(r=>r.kind==='voice'),usable=speech.filter(r=>!uncertain(r)),en=usable.filter(r=>/[a-z]/i.test(r.body.said)),mixed=en.filter(r=>/[一-龥]/.test(r.body.said)),events=data.filter(r=>r.kind==='event'&&!r.body.ack)
+ const words=en.flatMap(r=>r.body.said.toLowerCase().match(/[a-z]+(?:'[a-z]+)?/g)||[])
+ const sum=k=>turns.reduce((s,r)=>s+(r.body[k]||0),0)
+ $('cards').replaceChildren()
+ for(let [label,value] of [['语音输入',speech.length+' 轮'],['含英语',en.length+' 句'],['探索操作',events.length+' 次'],['已计量 Token',sum('tokens').toLocaleString()]]){let d=put($('cards'),'div','');put(d,'small',label);put(d,'b',value)}
+ $('language').textContent='含英中混说 '+mixed.length+' 句 · 英文词形 '+new Set(words).size+' 个 · 跟读尝试 '+speech.filter(r=>r.body.practice).length+' 次 · 需核对 '+speech.filter(uncertain).length+' 轮 · 传入音频 '+(sum('ms')/1000).toFixed(1)+' 秒'
+ let short=en.find(r=>r.body.said.split(/\s+/).length<3)
+ $('advice').textContent=!speech.length?'还没有语音记录。':short?'可尝试把短句扩展为完整表达，例如 I can see the ice.':en.length?'下次探索可以试着描述发现，例如 The light shines through the ice.':'先尝试一个动作词，例如 Catch!'
+ const task=events.find(r=>['caught','cracks','glow','dust','released','inside'].includes(r.scene))
+ if(task){
+  const example={caught:'I caught a piece of ice!',glow:'Light shines through the ice.',dust:'I see some dark dust.',cracks:'There is a crack in the ice.',inside:'We are inside the rings.',released:'The ice is drifting away.'}[task.scene]
+  $('advice').textContent='从最近的「'+labels[task.scene]+'」开始复习，试着说 '+example
+ }
+ let counts=new Map();for(let r of events){let name=r.planet+' · '+(labels[r.scene]||r.scene);counts.set(name,(counts.get(name)||0)+1)}
+ $('events').replaceChildren();for(const [k,v] of [...counts].sort((a,b)=>b[1]-a[1]))put($('events'),'span',k+' × '+v)
+ if(!events.length)$('events').textContent='尚无同步操作'
+ const times=turns.map(r=>r.body.first).filter(Number.isFinite).sort((a,b)=>a-b)
+ $('cost').textContent='输入 '+sum('input')+' · 输出 '+sum('output')+' · 缺用量 '+turns.filter(r=>r.body.tokens==null).length+' 轮 · 首包中位数 '+(times[Math.floor((times.length-1)/2)]??'—')+' ms · 估算 ¥'+sum('cost').toFixed(5)
+ reset()
+}
+function reset(){limit=40;timeline()}
+function timeline(){
+ const type=$('kind').value,q=$('search').value.trim().toLowerCase()
+ const data=view.filter(r=>(!type||r.kind===type||type==='uncertain'&&uncertain(r))&&[r.body.said,r.body.answer,r.body.ack,labels[r.scene],r.planet].join(' ').toLowerCase().includes(q))
+ $('timeline').replaceChildren()
+ for(let r of data.slice(0,limit)){
+  const d=put($('timeline'),'div','','line'),b=r.body
+  put(d,'div',date(r.stamp)+'　'+r.planet+' · '+((b.ack?'本机指令':labels[r.scene])||r.topic||b.topic||''),'meta')
+  if(r.kind==='event'){if(b.ack)put(d,'p','游戏确认　'+b.ack);continue}
+  if(r.kind==='voice')put(d,'p','你　'+(b.said||'未获得转写'))
+  if(uncertain(r))put(d,'span','转写待核对','tag')
+  put(d,'p',(r.kind==='prompt'?'Pip 主动　':'Pip　')+(b.answer||'未返回'))
+  put(d,'small',(b.tokens??'—')+' Token · '+(b.first??'—')+' ms · '+b.status+(b.practice?' · 跟读':''))
+ }
+ if(!data.length)put($('timeline'),'p','暂无匹配记录。')
+ $('more').hidden=data.length<=limit
+}
+$('search').oninput=$('kind').onchange=reset;$('more').onclick=()=>{limit+=40;timeline()}
+</script></html>

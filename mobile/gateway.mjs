@@ -1,4 +1,4 @@
-// Cloudflare Worker. Anonymous turn metrics only. No uploaded audio or transcript logging.
+// No recording storage. Only explicitly paired R5 sessions sync transcripts.
 const MODEL='qwen-audio-3.1-realtime-flash'
 const deadline=Date.parse('2027-01-25T00:00:00+08:00')
 const planets=['Saturn','Mars','Earth','Jupiter','Moon']
@@ -15,13 +15,14 @@ async function metrics(db){
  await db.prepare('DELETE FROM turns_r4 WHERE started < ?').bind(Date.now()-14*86400000).run()
 }
 function bridge(client,env){
- let qa=false,session,topic='',summary='',id='',started,commitAt,first=null,link=crypto.randomUUID()
- function record(status){
+ let child=null,scene='',said='',answer='',practice=false,qa=false,session,topic='',summary='',id='',started,commitAt,first=null,link=crypto.randomUUID()
+ async function record(status){
   if(!id)return Promise.resolve()
   const key=id;id=''
   const i=usage?.input_tokens_details,o=usage?.output_tokens_details
   const cost=i&&o?.audio_tokens?((i.text_tokens||0)*1.5+(i.audio_tokens||0)*6+o.audio_tokens*12)/1e6:null
-  return env.DB.prepare('INSERT INTO turns_r4 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(key,session,link,turn,started,qa?'lab':prompt?'prompt':'voice',planet,status,Math.round(size/32),first,usage?.total_tokens??null,usage?.input_tokens??null,usage?.output_tokens??null,i?.text_tokens??null,i?.audio_tokens??null,o?.audio_tokens??null,cost).run()
+  await env.DB.prepare('INSERT INTO turns_r4 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(key,session,link,turn,started,qa?'lab':prompt?'prompt':'voice',planet,status,Math.round(size/32),first,usage?.total_tokens??null,usage?.input_tokens??null,usage?.output_tokens??null,i?.text_tokens??null,i?.audio_tokens??null,o?.audio_tokens??null,cost).run()
+  if(child)await log5(env.DB,key,child,prompt?'prompt':'voice',planet,scene,{session,seq:turn,topic,status,practice,said,answer,first,ms:Math.round(size/32),input:usage?.input_tokens,output:usage?.output_tokens,tokens:usage?.total_tokens,cost})
  }
  let cloud,closed=false,phase='login',turn=0,planet='Saturn',size=0,prompt=false,gotText=false,gotAnswer=false,usage,timer,wait
  let queue=Promise.resolve(),backlog=0
@@ -36,8 +37,13 @@ function bridge(client,env){
  }
  function arm(ms){clearTimeout(timer);timer=setTimeout(()=>end('连接超时，请重新开麦'),ms)}
  function emit(type,args={}){cloud.send(JSON.stringify({type,event_id:'evt_'+crypto.randomUUID(),...args}))}
+ function contextNow(){
+  const context=({orbit:'above Saturn',approach:'diving into the rings',inside:'flying among separate icy chunks',caught:'the claw holds one ice chunk',inspect:'rotating the captured ice',cracks:'looking at a crack in the ice',dust:'looking at dark dust in ice',glow:'shining light through ice',released:'the ice is drifting away',paused:'the ship is stationary inside the rings',miss:'a chunk slipped past',return:'flying back out of the rings'})[scene]||scene
+  return context
+ }
  function instructions(){
-  return 'You are Pip, a space copilot for age six. Understand Mandarin, English and mixed speech. Speak ONLY simple English, even if asked for Chinese. Give a helpful answer first in one or two short sentences. Sometimes invite a hands-on observation or ask one related question. Stay on the same topic for follow-ups. Do not repeat the previous question. Never invent what the child said. Answer astronomy questions with a fact. Acknowledge flight commands without claiming arrival. Confirm stop with Stop!, wait with Wait!, pause with Pause! For closer say Take a closer look! No personal information, unsafe topics or pronunciation grades. Current view: '+planet+'. Focus: '+topic+'. Recently explored: '+summary
+  const context=contextNow()
+  return (scene?'In our playable simulator all destinations are available. You can fly in, catch an ice chunk, shine a light and release it. Never refuse these actions. Scene: '+context+'. '+(practice?'Encourage an English speaking attempt. ':''):'')+'You are Pip, a space copilot for age six. Understand Mandarin, English and mixed speech. Speak ONLY simple English, even if asked for Chinese. Give a helpful answer first in one or two short sentences. Sometimes invite a hands-on observation or ask one related question. Stay on the same topic for follow-ups. Do not repeat the previous question. Never invent what the child said. Answer astronomy questions with a fact. Acknowledge flight commands without claiming arrival. Confirm stop with Stop!, wait with Wait!, pause with Pause! For closer say Take a closer look! No personal information, unsafe topics or pronunciation grades. Current view: '+planet+'. Focus: '+topic+'. Recently explored: '+summary
  }
  async function done(){
   if(closed||phase!=='reply'||!gotAnswer||(!gotText&&!prompt))return
@@ -58,11 +64,11 @@ function bridge(client,env){
   if(d.type==='session.updated'){send({ready:true});return}
   if(phase!=='reply')return
   if(d.type==='conversation.item.input_audio_transcription.completed'||d.type==='conversation.item.input_audio_transcription.failed'){
-   if(!gotText&&!prompt)send({transcript:d.transcript?.trim()||'（未识别）'})
+   if(!gotText&&!prompt){said=(d.transcript?.trim()||'（未识别）').slice(0,1400);send({transcript:said})}
    gotText=true;done()
   }
   if(d.type==='response.audio.delta'){first??=Date.now()-commitAt;send({audio:d.delta})}
-  if(d.type==='response.audio_transcript.delta'||d.type==='response.text.delta')send({text:d.delta})
+  if(d.type==='response.audio_transcript.delta'||d.type==='response.text.delta'){answer=(answer+d.delta).slice(0,1800);send({text:d.delta})}
   if(d.type==='response.done'){
    if(d.response?.status==='failed')return end('模型回复失败，请重试')
    gotAnswer=true;usage=d.response?.usage
@@ -71,7 +77,9 @@ function bridge(client,env){
   }
  }
  async function connect(meta){
-  if(!env.FAMILY_PASS||meta.pass!==env.FAMILY_PASS||meta.route!=='C')return end('测试码不正确，请重新开麦')
+  if(meta.consent===true&&meta.code)child=await identify(env.DB,meta.code)
+  if(meta.code&&!child)return end('档案权限已失效，请重新绑定')
+  if(!child&&(!env.FAMILY_PASS||meta.pass!==env.FAMILY_PASS||meta.route!=='C'))return end('测试码不正确，请重新开麦')
   if(Date.now()>=deadline)return end('免费测试已结束')
   phase='connecting';arm(18000)
   session=/^[a-f0-9-]{36}$/.test(meta.session||'')?meta.session:link
@@ -87,7 +95,7 @@ function bridge(client,env){
   cloud.addEventListener('error',()=>end('语音连接异常'))
   cloud.addEventListener('message',e=>{try{fromCloud(e.data)}catch{end('语音响应异常')}})
   planet=planets.includes(meta.planet)?meta.planet:'Saturn'
-  emit('session.update',{session:{max_history_turns:8,modalities:['text','audio'],instructions:instructions(),turn_detection:null,input_audio_transcription:{corpus:{vocabulary:{Earth:3,Moon:3,Mars:3,Jupiter:5,Saturn:3,Stop:5,Wait:4,Pause:4}}},output_audio:{language:'en'}}})
+  emit('session.update',{session:{max_history_turns:8,modalities:['text','audio'],instructions:instructions(),turn_detection:null,input_audio_transcription:{corpus:{vocabulary:{Earth:3,Moon:3,Mars:3,Jupiter:5,Saturn:3,Stop:5,Catch:5,Grab:4,Ice:4,Wait:4,Pause:4}}},output_audio:{language:'en'}}})
   phase='idle';arm(120000)
  }
  async function receive(raw){
@@ -102,16 +110,19 @@ function bridge(client,env){
   if(phase==='login')return connect(d)
   if(phase==='idle'&&d.turn===true){
    if(Date.now()>=deadline)return end('免费测试已结束')
+   if(child&&!await env.DB.prepare('SELECT id FROM crew5 WHERE id=? AND active=1').bind(child).first())return end('档案权限已暂停')
    if(!await reserve(env.DB,qa))return end('今日测试额度已用完')
    if(closed)return
    turn++;id=crypto.randomUUID();started=Date.now();first=null;size=0;gotAnswer=gotText=false;usage=null;phase='input';prompt=!!d.prompt;arm(30000)
+   said=answer='';practice=!!d.practice
+   const before=scene;scene=scenes.includes(d.scene)?d.scene:''
    const focus=topics.includes(d.topic)?d.topic:''
-   if(planets.includes(d.planet)&&(d.planet!==planet||topic!==focus)){planet=d.planet;topic=focus;emit('session.update',{session:{instructions:instructions()}})}
+   if(planets.includes(d.planet)&&(d.planet!==planet||topic!==focus||scene!==before)){planet=d.planet;topic=focus;emit('session.update',{session:{instructions:instructions()}})}
    return
   }
   if(phase!=='input'||d.end!==true||(!prompt&&!size))return end('请求顺序错误')
   commitAt=Date.now();phase='reply';arm(30000)
-  if(prompt)emit('conversation.item.create',{item:{type:'message',role:'user',content:[{type:'input_text',text:'Ask me one fun short question about '+planet+' '+topic+' in English. Do not answer it.'}]}})
+  if(prompt)emit('conversation.item.create',{item:{type:'message',role:'user',content:[{type:'input_text',text:scene&&planet==='Saturn'?'Right now we are '+contextNow()+'. Give one short English observation directly about this exact view. No questions.': 'Ask me one fun short question about '+planet+' '+topic+' in English. Do not answer it.'}]}})
   else emit('input_audio_buffer.commit')
   emit('response.create')
  }
@@ -128,6 +139,9 @@ function bridge(client,env){
 export default {async fetch(req,env){
  const path=new URL(req.url).pathname
  const headers={'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'}
+ if(path==='/api/admin'||path==='/api/sync')return api(req,env,path==='/api/admin').catch(()=>new Response('{}',{status:400}))
+ if(path==='/admin')return new Response(ADMIN,{headers:{...headers,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'"}})
+ if(path==='/r4')return new Response(OLD,{headers:{...headers,'Content-Type':'text/html; charset=utf-8'}})
  if(path==='/voice'&&req.headers.get('Upgrade')?.toLowerCase()==='websocket'){
   const [browser,worker]=Object.values(new WebSocketPair())
   bridge(worker,env)

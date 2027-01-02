@@ -34,6 +34,8 @@ function decide(s,execute=true){
  hits.forEach((r,i)=>{if(r.test(t))id=i})
  let p=worlds[id<0?current:id],go=/\b(go|fly|take|visit|want|see|show|to)\b|去|飞|看|带我|回家/.test(t)
  if(/don't|do not|不想|不要|别停/.test(t))return ['chat','Where shall we go?']
+ const command=ringCommand(t,execute)
+ if(command)return command
  if(/\b(stop|wait|pause)\b|停|等等/.test(t)){if(execute)halt();return ['stop','Okay, Captain.']}
  if(/closer|zoom in|靠近|放大|近一点/.test(t)){if(execute)zoom(true);return ['closer','Take a closer look!']}
  if(/zoom out|back up|退远|缩小/.test(t)){if(execute)zoom(false);return ['away','Here is the whole view.']}
@@ -48,8 +50,10 @@ function handle(txt,row){
  row.txt=txt
  $('heard').textContent=mode==='C'&&decide(txt,false)[0]==='chat'&&row.short?'正在确认短词…':'你 · '+txt
  let [intent,response]=!row.practice&&heardAnswer(txt)?['answer',missions[current][6]]:decide(txt,!row.practice)
- if(intent.startsWith('fly:')||['stop','closer','away'].includes(intent))row.control=response
+ if(intent.startsWith('ring:')||intent.startsWith('fly:')||['stop','closer','away'].includes(intent))row.control=response
  if(!row.practice&&flight&&/^(呃|嗯|（未识别）)[。.! ]*$/.test(txt)){halt();intent='pause-uncertain';$('hint').textContent='没听清，已暂停飞行。请重新说出目的地。'}
+ if(intent==='ring:catch'&&/^(cash|cat|cache) /i.test(txt)){row.inferredCommand='Catch';$('heard').textContent='推测你想抓冰块 · '+txt}
+ if(row.control&&binding&&!row.practice)trackControl(row.control)
  row.intent=row.practice?'practice':intent
  if(row.practice){$('hint').textContent='练习已记录 · 可在练习册核对';practice='';response='Thank you, Captain!'}
  if(mode==='L')voice(response,row)
@@ -143,13 +147,13 @@ function begin(prompt=''){
  // Never interpret the tail of a disconnected utterance as a second command.
  discardTail=!row.prompt&&!row.end
  row.error=msg;pending=null;persist()
- if(mode!=='C'||/测试码|免费测试|配置|权限|余额|额度|invalid|denied|quota|auth/i.test(msg))return fail(msg)
+ if(mode!=='C'||/档案权限|测试码|免费测试|配置|权限|余额|额度|invalid|denied|quota|auth/i.test(msg))return fail(msg)
  quiet();reconnect();state(msg+' · 请重说')
  }
 
  s.push=v=>s.readyState===1?s.send(v):q.push(v)
  if(mode==='C'){
- const turn=JSON.stringify({turn:true,planet:intro.planet,topic,practice:intro.practice,prompt})
+ const turn=JSON.stringify({turn:true,scene:ringScene(),planet:intro.planet,topic,practice:intro.practice,prompt})
  if(reuse)s.send(turn)
  else s.onopen=()=>{
  s.send(JSON.stringify({...intro,persistent:true,prompt:''}))
@@ -163,7 +167,7 @@ function begin(prompt=''){
   for(const part of buffered)play(part,row)
   buffered=[]
  }
- s.onmessage=e=>{let d=JSON.parse(e.data);if(d.ready&&ws===s&&prompt)state('Pip 正在准备提问…')
+ s.onmessage=e=>{let d=JSON.parse(e.data);if(d.ready&&ws===s&&prompt)state('正在看你发现了什么…')
  if(ws!==s||pending!==row)return
  if(d.error)return recover(d.error)
  if(d.transcript&&!prompt){handle(d.transcript,row);flush()
@@ -188,14 +192,14 @@ function begin(prompt=''){
  row.inferredCommand=echo
  $('heard').textContent='Pip 听到的可能是 · '+echo
  if(['Stop','Pause','Wait'].includes(echo)){
- row.intent='stop-ack';halt();$('hint').textContent='已暂停 · 原话请在练习册核对'
+ row.intent='stop-ack';ringAction('pause');halt();$('hint').textContent='已暂停 · 原话请在练习册核对'
  }
  }else if(row.short&&row.intent==='chat')$('heard').textContent='没听清，可以再说一遍吗？'
  }
  recent.push([row.txt,ans]);recent=recent.slice(-4);persist();pending=null
  ws=null;if(mode==='C'&&d.reuse&&s.readyState===1){park(s)}
  else warm()
- state('聆听中');if($('auto').checked&&!prompt)idle=setTimeout(()=>{if(active&&!pending&&!sources.length&&!flight&&!practice&&!document.querySelector('dialog[open]'))promptAI('Ask a new short question about what we see.')},45000)}
+ state('聆听中');if(current!==4&&$('auto').checked&&!prompt)idle=setTimeout(()=>{if(current!==4&&active&&!pending&&!sources.length&&!flight&&!practice&&!document.querySelector('dialog[open]'))promptAI('Ask a new short question about what we see.')},45000)}
  }
  s.onclose=()=>{recover('连接中断 · 请检查服务或网络')}
  s.onerror=()=>{recover('语音服务连接失败')}
@@ -268,7 +272,7 @@ async function cloud(){
  if(!active||ctx!==audio||!processor)return
  node=processor
  input.connect(processor);processor.connect(ctx.destination);state('正在连接 Pip…')
- if($('auto').checked&&!practice)promptAI(worlds[current][3]);else {if(mode==='C')state('C · 正在连接，可以说话');warm()}
+ if($('auto').checked&&!practice)promptAI(ringLine());else {if(mode==='C')state('C · 正在连接，可以说话');warm()}
 }
 // This is an in-memory family pass, not a provider credential.
 const endpoint='https://astra-kids-flight-test.trustworthysorbet4.chatgpt.site'
@@ -291,7 +295,7 @@ function socket(){
  s.send=v=>{
   if(first){
    first=false
-   send(JSON.stringify({route:'C',planet:JSON.parse(v).planet,session:sessionId,visited,pass:familyPass}))
+   send(JSON.stringify({route:'C',planet:JSON.parse(v).planet,session:sessionId,visited,pass:familyPass,...(binding?{consent:true,code:binding.code}:{})}))
    return
   }
   if(ready)send(v)
@@ -328,16 +332,16 @@ $('start').onclick=async()=>{
  if(!$('agree').checked){$('warn').textContent='请先阅读并确认语音处理方式';return}
  sessionId=crypto.randomUUID?.()||'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{let n=crypto.getRandomValues(new Uint8Array(1))[0]&15;return (c==='x'?n:(n&3)|8).toString(16)});mode=$('route').value
  if(mode==='C'){
-  if(!field.value.trim()){$('warn').textContent='请输入家庭测试码';field.focus();return}
+  if(!binding&&!field.value.trim()){$('warn').textContent='请输入家庭测试码';field.focus();return}
   if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){$('warn').textContent='此环境无法录音，请打开独立体验页。';return}
-  familyPass=field.value.trim()
+  familyPass=binding?'paired':field.value.trim()
  }
- $('settings').close();active=true;$('mic').textContent='关麦';$('mic').classList.add('on')
+ $('settings').close();active=true;voiceSession=mode==='C';if(practice)track('practice');$('mic').textContent='关麦';$('mic').classList.add('on')
  state('请允许使用麦克风')
  try{if(mode==='L')browser();else await cloud()}catch(e){if(active)micFailure(e)}
 }
 syncRoute()
-$('stop').onclick=()=>{quiet();halt();state(active?'已停止 · 聆听中':'已停止');$('line').textContent='Stopped.'}
+$('stop').onclick=()=>{quiet();ringAction('pause');track('stop');halt();state(active?'已停止 · 聆听中':'已停止');$('line').textContent='Stopped.'}
 $('type').onclick=()=>{finish();$('typing').showModal();$('txt').focus()}
 $('form').onsubmit=e=>{e.preventDefault();let s=$('txt').value.trim();if(!s)return;$('typing').close();$('txt').value='';let [,ans]=decide(s);$('heard').textContent='键入 · '+s;voice(ans)}
 function renderBook(){

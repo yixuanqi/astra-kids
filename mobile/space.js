@@ -4,7 +4,7 @@ const worlds=[
 ['Moon','月球','月球反射太阳光。转动它，找找环形山。','Can you see a crater on the Moon?','#dae0ec','The Moon reflects sunlight.'],
 ['Mars','火星','尘土中的氧化铁让火星看起来像铁锈一样红。','Mars looks red. Do you know why?','#ff9061','Rust in the dust makes Mars look red.'],
 ['Jupiter','木星','太阳系最大的行星。大红斑是一场巨大的风暴。','Can you find the big red storm?','#e6b08a','Jupiter is the biggest planet in our solar system.'],
-['Saturn','土星','土星环主要由大小不同的冰粒组成。','Look at those rings! Ice or fire?','#ffd898','The rings are mostly ice.']]
+['Saturn','土星','土星环主要由大小不同的冰粒组成。','Let’s fly through Saturn’s rings!','#ffd898','The rings are mostly ice.']]
 let current=4,flight=null,close=false,sceneUpdate=()=>{},seed=75
 const random=()=>((seed=(1664525*seed+1013904223)>>>0)/4294967296)
 function surface(n){
@@ -26,7 +26,7 @@ function surface(n){
 let renderTarget=()=>{},renderLab=()=>{},viewMap=()=>{},resetScene=()=>{},nearFactor=1
 function still(){return $('motion').checked}
 function show(n){
- current=n
+ current=n;track("visit")
  $('planet').textContent=worlds[n][0];$('cn').textContent=worlds[n][1]
  $('no').textContent='SOLAR SYSTEM   /   0'+(n+1)
  $('line').textContent=worlds[n][3]
@@ -37,6 +37,7 @@ function show(n){
 function zoom(v){close=v;$('zoomLabel').textContent=v?'退远':'靠近';$('near').classList.toggle('on',v)}
 function halt(){flight=null;$('trip').textContent='';$('stop').hidden=!active;updateMission()}
 function fly(n){
+ if(ringDepth())ringAction("exit")
  if($('atlas').open)$('atlas').close()
  if($('journal').open)$('journal').close()
  if($('lab').open)$('lab').close()
@@ -129,6 +130,7 @@ function scene3d(){
   drag=e;observeDrag(dx,dy)
  }
  sky.onpointerup=sky.onpointercancel=()=>drag=null
+ const renderDive=installRing({scene,cam,sky,planet,ship,stars})
  const v=new T.Vector3()
  renderTarget=(mode)=>{
   if(mode==='rings')v.set(1.58,0,.28).applyMatrix4(planet.matrixWorld)
@@ -156,7 +158,7 @@ function scene3d(){
   ship.root.position.set(w*((p?-.31:-.065)+q*.23),(p?-1.54:-1.09)+.065*Math.sin(dial*2)+q*1.7,.52)
   ship.root.scale.setScalar(Math.min(.46,w*.057)*(1+.35*q));ship.update(dial,{throttle:.32+q*.68})
   stars.position.z=7*q;stars.rotation.z=dial*.0017
-  ren.render(scene,cam);renderTarget(spotMode)
+  renderDive(t,dt,w,p,dial);ren.render(scene,cam);renderTarget(spotMode)
  }
  requestAnimationFrame(frame)
 }

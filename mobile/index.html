@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>星海漫游：小小宇航员 · ASTRA Kids R4</title>
+<title>星海漫游：小小宇航员 · ASTRA Kids R5</title>
 <style>/*STYLE*/</style>
 <body>
 <svg aria-hidden="true" width="0" height="0" style="position:absolute"><defs>
@@ -10,7 +10,7 @@
 <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18V22M9 22H15"/></symbol>
 </defs></svg>
 <canvas id="sky" aria-label="旋转天体，点击光标发现秘密"></canvas>
-<header><button id="map"><svg><use href="#i-map"/></svg>星图</button><button id="menu" aria-label="飞行菜单"><span>•••</span></button><strong>ASTRA <i>Kids</i></strong></header>
+<header><button id="map"><svg><use href="#i-map"/></svg>星图</button><button id="menu" aria-label="飞行菜单"><span>•••</span></button><strong>ASTRA <i>Kids</i></strong><button id="paired" hidden></button></header>
 <main><div id="no"></div><h1 id="planet">Saturn</h1><div id="sub"><b id="cn"></b><span id="count"></span></div>
 <div id="steps"></div><p id="objective"></p><div class="tools"><button id="near"><svg><use href="#i-scan"/></svg><span id="zoomLabel">靠近</span></button><button id="notes"><svg><use href="#i-book"/></svg>图鉴</button></div></main>
 <button id="target" aria-label="发现目标"><span></span></button>
@@ -22,15 +22,27 @@
 <button id="mic" class="gold">开启对话</button></div>
 <dialog id="atlas"><button class="x" aria-label="关闭">×</button><small>ASTRA • FLIGHT MAP</small><h2>想飞去哪儿？</h2><div id="orbits"><nav id="nav"></nav></div><small>点击目的地启航 · 位置与大小为示意，月球绕地球运行</small></dialog>
 <dialog id="journal"><button class="x">×</button><small>FIELD NOTES</small><h2 id="pageTitle"></h2><div id="entries"></div></dialog>
-<dialog id="options"><button class="x">×</button><small>ASTRA KIDS  /  R4</small><h2>飞行舱</h2>
-<button id="type">键入指令</button><button id="book">家长 · 学习档案</button><button id="set">语音设置</button>
+<dialog id="options"><button class="x">×</button><small>ASTRA KIDS  /  R5</small><h2>飞行舱</h2>
+<button id="pairMenu">家长绑定</button><button id="type">键入指令</button><button id="book">家长 · 学习档案</button><button id="set">语音设置</button>
 <p>拖动星球，点亮观察点。点 Pip 听英语，开麦后可以随时说话打断。进入档案、指令和设置时会关麦。</p>
 <label><input type="checkbox" id="motion"> 减少动画</label></dialog>
 <dialog id="lab"><button class="x">×</button><h2 id="labTitle"></h2><p id="labQuestion"></p><canvas id="experiment" width="750" height="300"></canvas><div id="labControls"></div><p id="labResult" role="status"></p><button class="gold" id="labNext" hidden>继续探索</button></dialog>
+<dialog id="pair"><button class="x">×</button><small>FAMILY LINK</small><h2>监护人 · 云端学习档案</h2>
+<p id="linkStatus"></p><p>授权后，项目管理员可查看此设备当前档案后续的实时对话转写、模型回复、跟读、探索动作、时间、用量和延迟。用于个别复习和改进游戏。语音发送百炼处理，应用不保存录音。云端可查看近 30 天数据，过期记录在后台访问时清理。请勿说出个人信息。</p>
+<p>可随时点左上角云标解绑停止上传，历史记录可联系发码人彻底删除。共用设备请先切换本地档案或解绑。可不绑定，使用家庭测试码或触控游玩。</p>
+<div id="pairForm"><input autocomplete="off" spellcheck="false" id="inviteCode" type="password" placeholder="AK- 开头的个人邀请码">
+<label><input type="checkbox" id="allowCloud"> 我是监护人，已向孩子说明，同意将上述数据共享给发码的项目管理员</label>
+<label><input type="checkbox" id="rememberCloud"> 在此个人设备记住绑定，后续自动同步</label>
+<button id="pairNow" class="gold">授权并绑定</button></div>
+<button id="detach" hidden>解绑并停止同步</button><button class="x">返回</button><p role="status" id="pairWarning"></p></dialog>
+<div id="ringUI" hidden>
+<div id="telemetry"><small id="sector"></small><b id="stageLabel"></b><span id="steerTip"></span></div>
+<div id="ringTools"><button id="leave">↖ 环外</button><button id="drift">悬停</button><button id="pace">加速</button><button id="torch">透光</button><button id="lens">放大</button><button id="drop">释放</button><button id="grab" class="gold">抓取</button></div>
+<div id="marker"></div></div>
 <!--PANEL-->
 <dialog id="typing"><button class="x">×</button><h2>飞船指令</h2><p>Go to Mars · 我想去 Moon · Stop · Closer · Why is Mars red?</p><form id="form"><input id="txt" maxlength="120" placeholder="Take me to Jupiter!" required><button class="gold">发送</button></form><small>键入指令不计入口语数据。</small></dialog>
 <dialog id="records"><button class="x">×</button><small>FAMILY LOGBOOK</small><h2>口语学习档案</h2>
-<div id="profiles"></div><div id="summary"></div><p id="tip"></p><button id="demo">听示范</button><button class="gold" id="again">跟我练</button>
+<button id="pairBook">云端档案绑定</button><div id="profiles"></div><div id="summary"></div><p id="tip"></p><button id="demo">听示范</button><button class="gold" id="again">跟我练</button>
 <details><summary>用量和连接详情</summary><div id="stats"></div><p>首包从最后检测到语音至收到音频包。仅统计已收到用量的轮次，打断可能缺账。费用按标价估算。</p></details>
 <button id="out">导出本机记录</button><button id="clear">清空当前档案</button><div id="log"></div></dialog>
 <!--APP--></body></html>

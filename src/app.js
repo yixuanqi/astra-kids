@@ -56,7 +56,8 @@ function decide(s,execute=true){
  return ['chat',id>=0?p[5]:'Try saying, “Go to Mars!”']
 }
 function handle(txt,row){
- $('heard').textContent='你 · '+txt;row.txt=txt
+ row.txt=txt
+ $('heard').textContent=mode==='C'&&decide(txt,false)[0]==='chat'&&row.short?'正在确认短词…':'你 · '+txt
  let [intent,response]=decide(txt,!row.practice)
  if(!row.practice&&flight&&/^(呃|嗯|（未识别）)[。.! ]*$/.test(txt)){halt();intent='pause-uncertain';$('hint').textContent='没听清，已暂停飞行。请重新说出目的地。'}
  row.intent=row.practice?'practice':intent
@@ -92,12 +93,23 @@ function play(base,row){
  a.start(next);next+=b.duration;$('pip').classList.add('talk')
  a.onended=()=>{sources=sources.filter(v=>v!==a);if(!sources.length)$('pip').classList.remove('talk')}
 }
-function endpointMs(span){
+function endpointMs(span,interrupt=false,slow=false){
  // Keep the opening fragment alive through a child's mid-sentence pause.
- return span<950?896:640
+ if(slow)return 1152
+ if(interrupt&&span<450)return 128
+ return span<800?960:192
 }
 function stopAck(txt,answer){
  return /^(呃|啊|嗯|uh|um|（未识别）)[。.! ]*$/i.test(txt)&&/^(?:okay,? )?(?:we are )?stopping now[.!]?$/i.test(answer.trim())
+}
+// Only infer a short control from a closed vocabulary. Never navigate on an AI echo.
+function shortEcho(txt,answer,seconds,intent){
+ if(/don't|do not|不想|不要|别停/i.test(txt))return ''
+ if(seconds>1.25||!(seconds>0)||intent!=='chat')return ''
+ if(stopAck(txt,answer))return 'Stop'
+ const match=/^(Stop|Pause|Wait|Go|Mars|Moon|Earth|Jupiter|Saturn)[.!。！]?$/i.exec(answer.trim())
+ if(!match)return ''
+ return match[1][0].toUpperCase()+match[1].slice(1).toLowerCase()
 }
 let spare,discardTail=false
 function dropWarm(){
@@ -107,19 +119,27 @@ function dropWarm(){
 function metadata(prompt=''){
  return {route:mode,planet:worlds[current][0],prompt,practice:prompt?'':practice,history:recent.slice(-4)}
 }
+function park(s){
+ spare=s
+ s.onmessage=e=>{
+ if(spare!==s)return
+ const d=JSON.parse(e.data)
+ if(d.error)dropWarm()
+ else if(d.ready&&active&&!pending)state('C · 已连接，聆听中')
+ }
+ s.onclose=s.onerror=()=>{if(spare===s)dropWarm()}
+ s.timer=setTimeout(()=>{if(spare===s)dropWarm()},80000)
+}
 function warm(){
  if(!active||mode!=='C'||spare)return
  const s=spare=new WebSocket('ws://127.0.0.1:8176/voice')
- s.planet=current;s.meta=JSON.stringify(metadata())
- s.onopen=()=>s.send(JSON.stringify({...JSON.parse(s.meta),warm:true}))
- s.onmessage=e=>{if(JSON.parse(e.data).error&&spare===s)dropWarm()}
- s.onclose=()=>{if(spare===s)dropWarm()}
- s.timer=setTimeout(()=>{if(spare===s)dropWarm()},25000)
+ park(s)
+ s.onopen=()=>s.send(JSON.stringify({...metadata(),persistent:true,warm:true}))
 }
 function begin(prompt=''){
  quiet()
- const intro=metadata(prompt),reuse=!prompt&&spare?.readyState===1&&spare.meta===JSON.stringify(intro)
- if(!prompt&&!reuse)dropWarm()
+ const intro=metadata(prompt),reuse=mode==='C'&&spare?.readyState===1
+ if(!reuse)dropWarm()
  let row=pending=add(prompt),s=ws=reuse?spare:new WebSocket('ws://127.0.0.1:8176/voice'),q=[]
  if(reuse){clearTimeout(s.timer);spare=null;row.preconnected=true}
  function recover(msg){
@@ -132,7 +152,14 @@ function begin(prompt=''){
  }
  if(!prompt&&mode!=='C'&&$('paired').checked){row.pair=crypto.randomUUID();compare(row,intro)}
  s.push=v=>s.readyState===1?s.send(v):q.push(v)
- s.onopen=()=>{s.send(JSON.stringify(intro));q.forEach(v=>s.send(v));q=[]}
+ if(mode==='C'){
+ const turn=JSON.stringify({turn:true,planet:intro.planet,practice:intro.practice,prompt})
+ if(reuse)s.send(turn)
+ else s.onopen=()=>{
+ s.send(JSON.stringify({...intro,persistent:true,prompt:''}))
+ s.send(turn);q.forEach(v=>s.send(v));q=[]
+ }
+ }else s.onopen=()=>{s.send(JSON.stringify(intro));q.forEach(v=>s.send(v));q=[]}
  let ans=''
  s.onmessage=e=>{let d=JSON.parse(e.data)
  if(ws!==s||pending!==row)return
@@ -140,10 +167,22 @@ function begin(prompt=''){
  if(d.transcript&&!prompt)handle(d.transcript,row)
  if(d.text){ans+=d.text;$('line').textContent=ans}
  if(d.audio){if(row.first==null&&row.end)row.first=Math.round(performance.now()-row.end);play(d.audio,row)}
- if(d.done){row.usage=d.usage;row.cost=d.cost;row.reply=ans;if(mode==='C'&&!prompt&&!row.practice&&stopAck(row.txt,ans)){
- row.intent='stop-ack';halt();$('hint').textContent='Pip 已回应停止，原话未听清。'
+ if(d.done){
+ row.usage=d.usage;row.cost=d.cost;row.reply=ans
+ if(mode==='C'&&!prompt&&!row.practice){
+ const echo=shortEcho(row.txt,ans,d.usage?.sentSeconds,row.intent)
+ if(echo){
+ row.inferredCommand=echo
+ $('heard').textContent='Pip 听到的可能是 · '+echo
+ if(['Stop','Pause','Wait'].includes(echo)){
+ row.intent='stop-ack';halt();$('hint').textContent='已暂停 · 原话请在练习册核对'
  }
- recent.push([row.txt,ans]);recent=recent.slice(-4);persist();pending=null;dropWarm();warm();state(mode+' · 聆听中');if($('auto').checked&&!prompt)idle=setTimeout(()=>{if(active&&!pending&&!sources.length&&!flight&&!practice&&!document.querySelector('dialog[open]'))promptAI('Ask a new short question about what we see.')},22000)}
+ }else if(row.short&&row.intent==='chat')$('heard').textContent='没听清，可以再说一遍吗？'
+ }
+ recent.push([row.txt,ans]);recent=recent.slice(-4);persist();pending=null
+ if(mode==='C'&&d.reuse&&s.readyState===1){ws=null;park(s)}
+ else warm()
+ state(mode+' · 聆听中');if($('auto').checked&&!prompt)idle=setTimeout(()=>{if(active&&!pending&&!sources.length&&!flight&&!practice&&!document.querySelector('dialog[open]'))promptAI('Ask a new short question about what we see.')},22000)}
  }
  s.onclose=()=>{recover('连接中断 · 请检查服务或网络')}
  s.onerror=()=>{recover('语音服务连接失败')}
@@ -185,10 +224,10 @@ async function cloud(){
  if(!active||ctx!==audio){media.getTracks().forEach(t=>t.stop());return}
  stream=media;let input=ctx.createMediaStreamSource(stream)
  discardTail=false
- let silent=0,pre=[],tail=[],talk=false,loud=0,last=0,began=0
+ let captured=0,silent=0,pre=[],tail=[],talk=false,loud=0,last=0,began=0
  const processor=await capture(audio,f=>{
  if(!active||ctx!==audio)return
- if(spare&&spare.planet!==current){dropWarm();warm()}
+
  if(talk&&(!pending||pending.prompt))talk=false
  let p=Int16Array.from(f,v=>Math.max(-32768,Math.min(32767,v*32767))),vol=Math.sqrt(f.reduce((a,b)=>a+b*b,0)/f.length),now=performance.now()
  let hot=vol>(sources.length||synth?.speaking ? .041:.016)
@@ -199,20 +238,24 @@ async function cloud(){
  }
  loud=hot?loud+1:0
  if(!talk){pre.push(p.buffer);if(pre.length>5)pre.shift();if(loud<2)return
- talk=true;tail=[];began=now;last=now;begin()
+ talk=true;captured=0;tail=[];began=now;last=now;begin()
  if(mode==='C'&&flight&&!practice){halt();pending.pausedOnSpeech=true;$('hint').textContent='听到你说话，飞船已暂停。'}
  pre.forEach(dualSend);pre=[];state('正在听…');return}
  if(!ws||!pending){talk=false;return}
- if(mode==='C'&&!hot)tail.push(p.buffer)
- else {tail.forEach(dualSend);tail=[];dualSend(p.buffer);if(hot)last=now}
- if((mode==='C'?tail.length*64>=endpointMs(last-began):now-last>=1000)||now-began>13000){
- tail.slice(0,2).forEach(dualSend);tail=[]
- talk=false;loud=0;pending.end=last;pending.endpoint=Math.round(now-last);dualSend(JSON.stringify({end:true}));state('正在回应…')}
+ captured+=64
+ if(mode==='C'&&!hot){
+ tail.push(p.buffer)
+ if(tail.length<=2)dualSend(p.buffer)
+ }
+ else {tail.slice(2).forEach(dualSend);tail=[];dualSend(p.buffer);if(hot)last=now}
+ if((mode==='C'?tail.length*64>=endpointMs(captured-tail.length*64,pending.pausedOnSpeech,$('slow').checked||!!pending.practice):now-last>=1000)||now-began>13000){
+ tail=[]
+ talk=false;loud=0;pending.short=captured<1100;pending.end=last;pending.endpoint=Math.round(now-last);dualSend(JSON.stringify({end:true}));state('正在回应…')}
  })
  if(!active||ctx!==audio||!processor)return
  node=processor
  input.connect(processor);processor.connect(ctx.destination);state(mode+' · 聆听中')
- warm();if($('auto').checked)promptAI(worlds[current][3])
+ if($('auto').checked)promptAI(worlds[current][3]);else {if(mode==='C')state('C · 正在连接，可以说话');warm()}
 }
 $('mic').onclick=()=>{if(active)finish();else $('settings').showModal()}
 for(let b of document.querySelectorAll('.x'))b.onclick=()=>b.closest('dialog').close()
@@ -241,7 +284,7 @@ $('stop').onclick=()=>{quiet();halt();state(active?'已停止 · 聆听中':'已
 $('type').onclick=()=>{finish();$('typing').showModal();$('txt').focus()}
 $('form').onsubmit=e=>{e.preventDefault();let s=$('txt').value.trim();if(!s)return;$('typing').close();$('txt').value='';let [,ans]=decide(s);$('heard').textContent='键入 · '+s;voice(ans)}
 function renderBook(){
- let speech=rows.filter(r=>!r.prompt),weak=speech.find(r=>r.flag)||speech.find(r=>!r.shadow&&r.txt&&r.txt.split(' ').length===1&&r.check==='ok')
+ let speech=rows.filter(r=>!r.prompt),verified=speech.filter(r=>!r.inferredCommand&&r.check==='ok'),weak=verified.find(r=>r.flag)||verified.find(r=>!r.shadow&&r.txt&&r.txt.split(' ').length===1&&r.check==='ok')
  let focus=weak?.txt?.match(/earth|mars|moon|saturn|jupiter/i)?.[0]||weak?.planet||worlds[current][0]
  practice=weak?.flag&&weak.check==='ok'&&weak.txt.split(' ').length>2?weak.txt:'I want to go to '+focus+'.'
  $('tip').textContent=(weak?'复习上次标记的表达 · ':'本次练习 · ')+practice
@@ -252,6 +295,8 @@ function renderBook(){
  $('stats').innerHTML=table+'</table><small>L 为浏览器。费用含主动轮，括号为有用量的轮次 / 全部。中断可能缺账。</small>'
  $('log').replaceChildren()
  for(let r of rows){let d=document.createElement('div');d.textContent=r.route+(r.shadow?' 对照':'')+' · '+(r.prompt?'Pip 主动交流':r.txt||'未识别')+' · '+(r.error||r.intent||'')+(r.interrupted?' · 被打断':'')+(r.ms!=null?' · '+r.ms+' ms 排播':'')
+ if(r.usage?.turn)d.append(' · 会话第 '+r.usage.turn+' 轮')
+ if(r.inferredCommand)d.append(' · 按回复推断 '+r.inferredCommand+'，未计入转写')
  if(r.first!=null)d.append(' · 首包 '+r.first+' ms')
  if(!r.prompt){d.append(document.createElement('br'));for(let [title,k] of [['正确','ok'],['听错','wrong'],['再练','flag']]){let b=document.createElement('button');b.textContent=title;b.classList.toggle('on',k==='flag'?!!r.flag:r.check===k);b.onclick=()=>{if(k==='flag')r.flag=!r.flag;else r.check=r.check===k?null:k;persist();renderBook()};d.append(b)}}$('log').append(d)}
 }

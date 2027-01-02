@@ -1,19 +1,33 @@
-// Cloudflare Worker. Only counters go to D1. No uploaded audio or transcript logging.
+// Cloudflare Worker. Anonymous turn metrics only. No uploaded audio or transcript logging.
 const MODEL='qwen-audio-3.1-realtime-flash'
 const deadline=Date.parse('2027-01-25T00:00:00+08:00')
 const planets=['Saturn','Mars','Earth','Jupiter','Moon']
-async function reserve(db){
- const day=new Date(Date.now()+28800000).toISOString().slice(0,10)
+async function reserve(db,qa){
+ const day=(qa?"lab-":"")+new Date(Date.now()+28800000).toISOString().slice(0,10)
  await db.prepare('CREATE TABLE IF NOT EXISTS flight_limit (day TEXT PRIMARY KEY, turns INTEGER NOT NULL)').run()
- const row=await db.prepare('INSERT INTO flight_limit(day,turns) VALUES (?,1) ON CONFLICT(day) DO UPDATE SET turns=turns+1 WHERE turns < 100 RETURNING turns').bind(day).first()
+ const row=await db.prepare('INSERT INTO flight_limit(day,turns) VALUES (?,1) ON CONFLICT(day) DO UPDATE SET turns=turns+1 WHERE turns < ? RETURNING turns').bind(day,qa?30:100).first()
  return !!row
 }
+const topics=['ocean','night','land','cloud','home','crater','light','rock','dust','gravity','rust','volcano','ice','sky','rover','storm','stripes','gas','size','wind','rings','tilt','orbit','moon','shadow']
+async function metrics(db){
+ await db.prepare("CREATE TABLE IF NOT EXISTS turns_r4 (id TEXT PRIMARY KEY, session TEXT, link TEXT, seq INTEGER, started INTEGER, kind TEXT, planet TEXT, status TEXT, audio_ms INTEGER, first_ms INTEGER, tokens INTEGER, input_tokens INTEGER, output_tokens INTEGER, text_in INTEGER, audio_in INTEGER, audio_out INTEGER, estimate_cny REAL)").run()
+ await db.prepare('DELETE FROM turns_r4 WHERE started < ?').bind(Date.now()-14*86400000).run()
+}
 function bridge(client,env){
+ let qa=false,session,topic='',summary='',id='',started,commitAt,first=null,link=crypto.randomUUID()
+ function record(status){
+  if(!id)return Promise.resolve()
+  const key=id;id=''
+  const i=usage?.input_tokens_details,o=usage?.output_tokens_details
+  const cost=i&&o?.audio_tokens?((i.text_tokens||0)*1.5+(i.audio_tokens||0)*6+o.audio_tokens*12)/1e6:null
+  return env.DB.prepare('INSERT INTO turns_r4 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(key,session,link,turn,started,qa?'lab':prompt?'prompt':'voice',planet,status,Math.round(size/32),first,usage?.total_tokens??null,usage?.input_tokens??null,usage?.output_tokens??null,i?.text_tokens??null,i?.audio_tokens??null,o?.audio_tokens??null,cost).run()
+ }
  let cloud,closed=false,phase='login',turn=0,planet='Saturn',size=0,prompt=false,gotText=false,gotAnswer=false,usage,timer,wait
  let queue=Promise.resolve(),backlog=0
  function send(d){if(!closed&&client.readyState===1)client.send(JSON.stringify(d))}
  function end(error){
   if(closed)return
+  if(id)record(error?'error':'interrupted').catch(()=>console.warn('metric unavailable'))
   if(error)send({error})
   closed=true;clearTimeout(timer);clearTimeout(wait)
   try{cloud?.close(1000)}catch{}
@@ -22,16 +36,20 @@ function bridge(client,env){
  function arm(ms){clearTimeout(timer);timer=setTimeout(()=>end('连接超时，请重新开麦'),ms)}
  function emit(type,args={}){cloud.send(JSON.stringify({type,event_id:'evt_'+crypto.randomUUID(),...args}))}
  function instructions(){
-  return 'You are Pip, a space copilot for age six. Understand Mandarin, English and mixed speech. Speak ONLY simple English, even if asked for Chinese. One short sentence under 12 words. Answer astronomy questions with a fact. Acknowledge flight commands without claiming arrival. Confirm stop with Stop!, wait with Wait!, pause with Pause! For closer say Take a closer look! No personal information, unsafe topics or pronunciation grades. Current view: '+planet
+  return 'You are Pip, a space copilot for age six. Understand Mandarin, English and mixed speech. Speak ONLY simple English, even if asked for Chinese. Give a helpful answer first in one or two short sentences. Sometimes invite a hands-on observation or ask one related question. Stay on the same topic for follow-ups. Do not repeat the previous question. Never invent what the child said. Answer astronomy questions with a fact. Acknowledge flight commands without claiming arrival. Confirm stop with Stop!, wait with Wait!, pause with Pause! For closer say Take a closer look! No personal information, unsafe topics or pronunciation grades. Current view: '+planet+'. Focus: '+topic+'. Recently explored: '+summary
  }
- function done(){
+ async function done(){
   if(closed||phase!=='reply'||!gotAnswer||(!gotText&&!prompt))return
   clearTimeout(wait)
+  phase='saving'
+  let logged=true
+  try{await record(usage?.total_tokens!=null?'ok':'missing_usage')}catch{logged=false}
+  if(closed)return
   const i=usage?.input_tokens_details,o=usage?.output_tokens_details
   const cost=i&&o?.audio_tokens?((i.text_tokens||0)*1.5+(i.audio_tokens||0)*6+o.audio_tokens*12)/1e6:null
-  send({done:true,reuse:turn<24,cost,usage:{turn,model:MODEL,omni:usage,sentSeconds:size/32000}})
-  phase='idle';arm(90000)
-  if(turn>=24)end()
+  send({done:true,logged,session,reuse:turn<120,cost,usage:{turn,model:MODEL,omni:usage,sentSeconds:size/32000}})
+  phase='idle';arm(120000)
+  if(turn>=120)end()
  }
  function fromCloud(raw){
   const d=JSON.parse(raw)
@@ -42,7 +60,7 @@ function bridge(client,env){
    if(!gotText&&!prompt)send({transcript:d.transcript?.trim()||'（未识别）'})
    gotText=true;done()
   }
-  if(d.type==='response.audio.delta')send({audio:d.delta})
+  if(d.type==='response.audio.delta'){first??=Date.now()-commitAt;send({audio:d.delta})}
   if(d.type==='response.audio_transcript.delta'||d.type==='response.text.delta')send({text:d.delta})
   if(d.type==='response.done'){
    if(d.response?.status==='failed')return end('模型回复失败，请重试')
@@ -55,6 +73,10 @@ function bridge(client,env){
   if(!env.FAMILY_PASS||meta.pass!==env.FAMILY_PASS||meta.route!=='C')return end('测试码不正确，请重新开麦')
   if(Date.now()>=deadline)return end('免费测试已结束')
   phase='connecting';arm(18000)
+  session=/^[a-f0-9-]{36}$/.test(meta.session||'')?meta.session:link
+  qa=!!env.LAB_PASS&&meta.lab===env.LAB_PASS
+  summary=Array.isArray(meta.visited)?meta.visited.slice(-6).filter(x=>planets.includes(x)||topics.includes(x)).join(', '):''
+  await metrics(env.DB)
   const res=await fetch('https://'+env.BAILIAN_SPACE+'.cn-beijing.maas.aliyuncs.com/api-ws/v1/realtime?model='+MODEL,{headers:{Authorization:'Bearer '+env.BAILIAN_KEY,Upgrade:'websocket'},redirect:'manual'})
   cloud=res.webSocket
   if(!cloud)return end('百炼连接失败，请检查额度或权限')
@@ -64,13 +86,13 @@ function bridge(client,env){
   cloud.addEventListener('error',()=>end('语音连接异常'))
   cloud.addEventListener('message',e=>{try{fromCloud(e.data)}catch{end('语音响应异常')}})
   planet=planets.includes(meta.planet)?meta.planet:'Saturn'
-  emit('session.update',{session:{max_history_turns:2,modalities:['text','audio'],instructions:instructions(),turn_detection:null,input_audio_transcription:{corpus:{vocabulary:{Earth:3,Moon:3,Mars:3,Jupiter:5,Saturn:3,Stop:5,Wait:4,Pause:4}}},output_audio:{language:'en'}}})
-  phase='idle';arm(90000)
+  emit('session.update',{session:{max_history_turns:8,modalities:['text','audio'],instructions:instructions(),turn_detection:null,input_audio_transcription:{corpus:{vocabulary:{Earth:3,Moon:3,Mars:3,Jupiter:5,Saturn:3,Stop:5,Wait:4,Pause:4}}},output_audio:{language:'en'}}})
+  phase='idle';arm(120000)
  }
  async function receive(raw){
   if(closed)return
   if(typeof raw!=='string'){
-   if(phase!=='input'||prompt||!(raw instanceof ArrayBuffer)||!raw.byteLength||raw.byteLength>16384||raw.byteLength%2||(size+=raw.byteLength)>480000)return end('音频超限')
+   if(phase!=='input'||prompt||!(raw instanceof ArrayBuffer)||!raw.byteLength||raw.byteLength>16384||raw.byteLength%2||(size+=raw.byteLength)>768000)return end('音频超限')
    emit('input_audio_buffer.append',{audio:btoa(String.fromCharCode(...new Uint8Array(raw)))})
    return
   }
@@ -79,15 +101,16 @@ function bridge(client,env){
   if(phase==='login')return connect(d)
   if(phase==='idle'&&d.turn===true){
    if(Date.now()>=deadline)return end('免费测试已结束')
-   if(!await reserve(env.DB))return end('今日测试额度已用完')
+   if(!await reserve(env.DB,qa))return end('今日测试额度已用完')
    if(closed)return
-   turn++;size=0;gotAnswer=gotText=false;usage=null;phase='input';prompt=!!d.prompt;arm(20000)
-   if(planets.includes(d.planet)&&d.planet!==planet){planet=d.planet;emit('session.update',{session:{instructions:instructions()}})}
+   turn++;id=crypto.randomUUID();started=Date.now();first=null;size=0;gotAnswer=gotText=false;usage=null;phase='input';prompt=!!d.prompt;arm(30000)
+   const focus=topics.includes(d.topic)?d.topic:''
+   if(planets.includes(d.planet)&&(d.planet!==planet||topic!==focus)){planet=d.planet;topic=focus;emit('session.update',{session:{instructions:instructions()}})}
    return
   }
   if(phase!=='input'||d.end!==true||(!prompt&&!size))return end('请求顺序错误')
-  phase='reply';arm(30000)
-  if(prompt)emit('conversation.item.create',{item:{type:'message',role:'user',content:[{type:'input_text',text:'Ask me one fun short question about '+planet+' in English. Do not answer it.'}]}})
+  commitAt=Date.now();phase='reply';arm(30000)
+  if(prompt)emit('conversation.item.create',{item:{type:'message',role:'user',content:[{type:'input_text',text:'Ask me one fun short question about '+planet+' '+topic+' in English. Do not answer it.'}]}})
   else emit('input_audio_buffer.commit')
   emit('response.create')
  }

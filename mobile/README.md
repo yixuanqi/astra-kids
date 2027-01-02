@@ -1,16 +1,25 @@
-# ASTRA Kids 手机语音试飞 R3
+# ASTRA Kids R4 · 家庭自测
 
-[直接体验](https://astra-kids-flight-test.trustworthysorbet4.chatgpt.site/) · [TapTap H5 测试包](../release/ASTRA-Kids-Mobile-R3.zip)
+[独立体验页](https://astra-kids-flight-test.trustworthysorbet4.chatgpt.site/) · [TapTap H5 包](../release/ASTRA-Kids-TapTap-R4.zip) · [保留 R3](../release/ASTRA-Kids-Mobile-R3.zip)
 
-请先由成人在手机系统浏览器测试。点麦克风，选择实时英语对话，输入家庭测试码，阅读并确认语音处理方式，再允许麦克风。测试码请向项目维护者索取。建议使用耳机。勾选慢说模式可给句中停顿多留时间。
+先由家长试用。点星图选择目的地，拖动天体，点光标查看发现，完成实验，再开麦说答案或触控选择。图鉴可重置本星球。按右下角麦克风，输入家庭测试码，确认语音处理后允许录音。可混说 “我想去 the Moon”。尽量用耳机。若宿主拦截麦克风，改用独立体验页。屏幕停止键始终可用于飞行中止，短词可能误听。
 
-1. 等 Pip 主动提问，试说 “我想去 the Moon” 和 “带我去 Jupiter”，核对英文语音、字幕及导航。
-2. 试着在 Pip 回答中开口打断，飞行中说 “Stop”。短词转写可能出错，可随时使用屏幕停止键。
-3. 切后台再返回，确认需重新开麦。拒绝权限时检查触控导航。可选练习册只在本设备保存最近 100 条练习记录，可清除。默认不保存练习记录。
-4. 在 TapTap 测试环境上传原 ZIP，根目录为 index.html。宿主须支持 HTTPS 麦克风授权和到 wss://astra-kids-flight-test.trustworthysorbet4.chatgpt.site/voice 的 WebSocket。若宿主限制录音，使用独立体验页。尚未通过 TapTap 真机验收。
+## 版本范围
 
-## 维护
+- R4.0 保留 R3 包和五个天体，独立构建移动版。比例、轨道和飞行时间仅供演示。
+- R4.1 手机与 Pad 横竖布局，顶部给平台胶囊留位，入口收进左侧菜单，底部保留 Pip。
+- R4.2 星图按需打开，支持触控导航。立体星点与渐变星云替换重复条带。
+- R4.3 行星光标随三维坐标投影，支持拖动、缩放、飞行与停止，提供减少动画选项。
+- R4.4 地球日出、月球跳跃、火星取样、木星风暴和土星环追逐五个实验。
+- R4.5 每站五页图鉴，观察、实验、回答三步徽章。选对答案不计入口语记录。
+- R4.6 百炼实时 Flash，同连接最多 120 轮，服务端空闲 120 秒超时，客户端 110 秒释放，历史窗口请求 8 轮。意外断线尝试重连，丢失语句需重说。重连只恢复探索主题，不能保证逐字记忆。
+- R4.7 开口可中断播放。断句根据话长等待约 0.51 至 0.96 秒，慢说约 1.41 秒。飞行中检测到说话先暂停。转写与短词推断分开。飞行确认由游戏通过设备英文朗读及字幕给出，系统无语音时可能仅有字幕。开放问答用百炼音频。
+- R4.8 后台 D1 按连接和轮次写入用量、估价、首包与异常。管理员用 [metrics.sql](metrics.sql) 汇总。仅有收到的用量才纳入合计。中断、网络丢失和写库失败可能缺账。连接建立时清理超过 14 天的轮次。每日限额计数独立存在。后台不存语音、转写、家庭码或学员名称。
+- R4.9 左上角菜单 → 家长 · 学习档案。三个本机档案，先切换再开麦，默认不持久化。可选择保留最近 100 条和进度，标记正确、听错或再练，听示范、跟读、导出和删除。档案共用设备且没有密码隔离。清空档案不删除匿名统计，导出的 JSON 由家长自己保管。词数取自转写，不用于发音打分。
+- R4.10 运行 [自测](test.py)，用独立测试额度及合成音频做实时长连接验证。只上传 H5 自测版本，平台麦克风权限、真机回声和儿童发音需单独验证。
 
-在项目根目录安装锁定依赖，执行 `node build.cjs` 和 `node mobile/build.cjs`，需要 zip。前端入口在 mobile/out/index.html，打包文件在 release。部署自己的网关前修改 device.js 的 endpoint 并重新构建。mobile/out/worker.mjs 为 Worker 入口，需绑定 D1 为 DB，并在服务端配置 BAILIAN_KEY、BAILIAN_SPACE 和 FAMILY_PASS。禁止把值写入仓库或客户端。
+## 构建与部署
 
-网关使用北京区 qwen-audio-3.1-realtime-flash。家庭测试共用每天 100 轮上限，主动提问和中断的轮次也占用次数。单连接最多 24 轮，空闲约 90 秒关闭。北京时间 2027 年 1 月 25 日零时起拒绝新轮次，额度提前用完也会停止。网关数据库仅存每日次数。应用中成本为估算，实际结算看百炼账单。
+从仓库根目录执行 `node build.cjs` 和 `node mobile/build.cjs`，需要 zip。使用 Python Playwright 和 Chromium 执行 `python mobile/test.py`，可用 CHROMIUM 指定浏览器。TapTap 包仅含 astra-kids/index.html。Worker 入口为 mobile/out/worker.mjs，部署须绑定 D1 为 DB，设置 BAILIAN_KEY、BAILIAN_SPACE、FAMILY_PASS 服务端变量。自建时修改 voice.js 中的 endpoint 后重新打包。device.js 仅供历史对照。
+
+家庭每天共 100 轮，主动提问和打断也消耗轮次。北京区 qwen-audio-3.1-realtime-flash，2027 年 1 月 25 日零时起拒绝新轮次。百炼端应保持用完即停。音频回答按[百炼价格](https://help.aliyun.com/zh/model-studio/model-pricing)估算，每百万文本输入 1.5 元、音频输入 6 元、音频输出 12 元。实际费用以账单为准。

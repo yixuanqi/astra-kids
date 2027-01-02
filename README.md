@@ -2,11 +2,11 @@
 
 独立的儿童天文口语实验。五个天体的外观、距离和飞行时间为示意。原型用于成人先行测试。仅 C 已用合成音频验证，未验证真实儿童语音。
 
-## R3 手机实时语音测试
+## R4 手机与 Pad 自测
 
-[打开手机体验页](https://astra-kids-flight-test.trustworthysorbet4.chatgpt.site/) · [下载 TapTap H5 测试包](release/ASTRA-Kids-Mobile-R3.zip) · [测试说明](mobile/README.md)
+[打开手机体验页](https://astra-kids-flight-test.trustworthysorbet4.chatgpt.site/) · [下载 TapTap H5 测试包](release/ASTRA-Kids-TapTap-R4.zip) · [测试说明](mobile/README.md)
 
-实时语音需要家庭测试码。请家长先行测试，麦克风授权后可用中英文混说。尚未提交 TapTap。
+实时语音需要家庭测试码。请家长先行测试，麦克风授权后可用中英文混说。仅供自测，未提交审核。[R3 对照包](release/ASTRA-Kids-Mobile-R3.zip)
 
 ## 早期静态 H5 体验版
 
@@ -46,3 +46,4 @@
 npm install --ignore-scripts，npm run build，npx playwright install chromium，npm test。另运行 node text-test.cjs 和 node gateway-test.cjs。CI 无云端凭据。浏览器回归只验证画面、文字路由、界面与开麦确认。
 
 原版 ASTRA v0.32.0 固定提交 bf37ffd71b7c7a7048bbcaaf9e8aa372edf241f3，仅提取 src/rocket.mjs 为 src/rocket.js，保留原注释并移除模块导出。Three.js r164 MIT 许可随单文件分发。原版存档、世界和发布流程无依赖。
+

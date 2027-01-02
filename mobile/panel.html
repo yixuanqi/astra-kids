@@ -4,12 +4,12 @@
 <div id="family">
 <p>可以说中文、英文，或者混着说。Pip 会用简单英语回答。试试 “带我去 Mars”。</p>
 <label>家庭测试码　<input id="pass" type="password" maxlength="48" placeholder="由家长输入" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false"></label>
-<label><input type="checkbox" id="slow"> 慢说模式 · 句中留出约 1 秒</label>
+<label><input type="checkbox" id="slow"> 慢说模式 · 允许约 1.4 秒停顿</label>
 </div>
 <label hidden id="fallback">指令识别语言　<select id="lang"><option value="en-US">English</option><option value="zh-CN">中文</option></select></label>
 <label><input type="checkbox" id="auto" checked> Pip 主动提问</label>
-<label><input type="checkbox" id="save"> 仅在本设备保留最近 100 条练习转写，可在练习册清除</label>
-<small>请家长陪同。实时模式通过测试网关把语音和当前星球发送至阿里云百炼，网关仅保存每日次数，不保存录音或转写。浏览器指令可能调用设备厂商在线服务。请勿说出姓名、学校或住址。关麦或切到后台即停止采音。</small>
+<label><input type="checkbox" id="save"> 仅在本设备保留探索进度及最近 100 条练习转写和用量，可在练习册清除</label>
+<small>请家长陪同。实时模式通过测试网关把语音和当前星球发送至阿里云百炼，网关记录匿名轮次、星球、用量、延迟和状态（14天）及每日次数，不保存录音或转写。浏览器指令可能调用设备厂商在线服务。请勿说出姓名、学校或住址。关麦或切到后台即停止采音。</small>
 <label><input type="checkbox" id="agree"> 我是成人测试者或监护人，了解并同意语音处理方式</label>
 <button id="start" class="gold">开启麦克风</button><button class="x">仅触控</button>
 <div id="warn" role="status"></div><small>若应用内无法开麦，请用手机系统浏览器打开 <a id="outside" target="_blank" rel="noreferrer">独立体验页</a>。建议佩戴耳机。</small>

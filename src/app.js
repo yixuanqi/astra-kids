@@ -67,7 +67,7 @@ function handle(txt,row){
 function promptAI(s){if(active&&mode!=='L'){begin(s);ws.push(JSON.stringify({end:true}))}else voice(s)}
 function arrival(){if($('auto').checked&&!pending&&!practice&&!sources.length&&!synth?.speaking&&!document.querySelector('dialog[open]'))promptAI(worlds[current][3])}
 function finish(){
- active=false;quiet();rec?.abort();rec=null;stream?.getTracks().forEach(t=>t.stop());stream=null;node?.disconnect();ctx?.close();ctx=null;recent=[];practice='';$('hint').textContent='';$('mic').textContent='开启对话';$('mic').classList.remove('on');state('麦克风已关闭')
+ active=false;dropWarm();quiet();rec?.abort();rec=null;stream?.getTracks().forEach(t=>t.stop());stream=null;node?.disconnect();ctx?.close();ctx=null;recent=[];practice='';$('hint').textContent='';$('mic').textContent='开启对话';$('mic').classList.remove('on');state('麦克风已关闭')
 }
 function fail(msg){finish();state(msg)}
 function browser(){
@@ -92,44 +92,119 @@ function play(base,row){
  a.start(next);next+=b.duration;$('pip').classList.add('talk')
  a.onended=()=>{sources=sources.filter(v=>v!==a);if(!sources.length)$('pip').classList.remove('talk')}
 }
+function endpointMs(span){
+ // Keep the opening fragment alive through a child's mid-sentence pause.
+ return span<950?896:640
+}
+function stopAck(txt,answer){
+ return /^(呃|啊|嗯|uh|um|（未识别）)[。.! ]*$/i.test(txt)&&/^(?:okay,? )?(?:we are )?stopping now[.!]?$/i.test(answer.trim())
+}
+let spare
+function dropWarm(){
+ if(!spare)return
+ clearTimeout(spare.timer);spare.onopen=null;spare.close();spare=null
+}
+function metadata(prompt=''){
+ return {route:mode,planet:worlds[current][0],prompt,practice:prompt?'':practice,history:recent.slice(-4)}
+}
+function warm(){
+ if(!active||mode!=='C'||spare)return
+ const s=spare=new WebSocket('ws://127.0.0.1:8176/voice')
+ s.planet=current;s.meta=JSON.stringify(metadata())
+ s.onopen=()=>s.send(JSON.stringify({...JSON.parse(s.meta),warm:true}))
+ s.onmessage=e=>{if(JSON.parse(e.data).error&&spare===s)dropWarm()}
+ s.onclose=()=>{if(spare===s)dropWarm()}
+ s.timer=setTimeout(()=>{if(spare===s)dropWarm()},25000)
+}
 function begin(prompt=''){
  quiet()
- let row=pending=add(prompt),s=ws=new WebSocket('ws://127.0.0.1:8176/voice'),q=[]
- let intro={route:mode,planet:worlds[current][0],prompt,practice:row.practice,history:recent.slice(-4)}
+ const intro=metadata(prompt),reuse=!prompt&&spare?.readyState===1&&spare.meta===JSON.stringify(intro)
+ if(!prompt&&!reuse)dropWarm()
+ let row=pending=add(prompt),s=ws=reuse?spare:new WebSocket('ws://127.0.0.1:8176/voice'),q=[]
+ if(reuse){clearTimeout(s.timer);spare=null;row.preconnected=true}
+ function recover(msg){
+ if(pending!==row||ws!==s)return
+ row.error=msg;pending=null;persist()
+ if(mode!=='C'||/配置|权限|余额|额度|invalid|denied|quota|auth/i.test(msg))return fail(msg)
+ quiet();state(msg+' · 仍在听，请重说')
+ }
  if(!prompt&&mode!=='C'&&$('paired').checked){row.pair=crypto.randomUUID();compare(row,intro)}
  s.push=v=>s.readyState===1?s.send(v):q.push(v)
  s.onopen=()=>{s.send(JSON.stringify(intro));q.forEach(v=>s.send(v));q=[]}
  let ans=''
  s.onmessage=e=>{let d=JSON.parse(e.data)
- if(d.error){row.error=d.error;persist();return fail(d.error)}
+ if(ws!==s||pending!==row)return
+ if(d.error)return recover(d.error)
  if(d.transcript&&!prompt)handle(d.transcript,row)
  if(d.text){ans+=d.text;$('line').textContent=ans}
  if(d.audio){if(row.first==null&&row.end)row.first=Math.round(performance.now()-row.end);play(d.audio,row)}
- if(d.done){row.usage=d.usage;row.cost=d.cost;row.reply=ans;recent.push([row.txt,ans]);persist();pending=null;state(mode+' · 聆听中');if($('auto').checked&&!prompt)idle=setTimeout(()=>{if(active&&!pending&&!sources.length&&!flight&&!practice&&!document.querySelector('dialog[open]'))promptAI('Ask a new short question about what we see.')},22000)}
+ if(d.done){row.usage=d.usage;row.cost=d.cost;row.reply=ans;if(mode==='C'&&!prompt&&!row.practice&&stopAck(row.txt,ans)){
+ row.intent='stop-ack';halt();$('hint').textContent='Pip 已回应停止，原话未听清。'
  }
- s.onclose=()=>{if(pending===row)fail('连接中断 · 请检查服务或网络')}
- s.onerror=()=>{if(active&&ws===s)fail('语音服务连接失败')}
+ recent.push([row.txt,ans]);recent=recent.slice(-4);persist();pending=null;dropWarm();warm();state(mode+' · 聆听中');if($('auto').checked&&!prompt)idle=setTimeout(()=>{if(active&&!pending&&!sources.length&&!flight&&!practice&&!document.querySelector('dialog[open]'))promptAI('Ask a new short question about what we see.')},22000)}
+ }
+ s.onclose=()=>{recover('连接中断 · 请检查服务或网络')}
+ s.onerror=()=>{recover('语音服务连接失败')}
+}
+async function capture(audio,receive){
+ // Collect fixed 64 ms PCM blocks on the audio thread even during 3D rendering.
+ if(audio.audioWorklet){
+ const url=URL.createObjectURL(new Blob([`
+ class PipMic extends AudioWorkletProcessor {
+  constructor(){super();this.block=new Float32Array(1024);this.n=0}
+  process(inputs){
+   const input=inputs[0][0]
+   if(input)for(const x of input){
+    this.block[this.n++]=x
+    if(this.n===1024){
+     this.port.postMessage(this.block,[this.block.buffer])
+     this.block=new Float32Array(1024);this.n=0
+    }
+   }
+   return true
+  }
+ }
+ registerProcessor('pip-mic',PipMic)`],{type:'text/javascript'}))
+ try{
+ await audio.audioWorklet.addModule(url)
+ const mic=new AudioWorkletNode(audio,'pip-mic')
+ mic.port.onmessage=e=>receive(e.data)
+ return mic
+ }catch{if(audio.state==='closed')return null}
+ finally{URL.revokeObjectURL(url)}
+ }
+ const mic=audio.createScriptProcessor(1024,1,1)
+ mic.onaudioprocess=e=>receive(e.inputBuffer.getChannelData(0))
+ return mic
 }
 async function cloud(){
  let audio=ctx=new AudioContext({sampleRate:16000});await audio.resume()
  let media=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})
  if(!active||ctx!==audio){media.getTracks().forEach(t=>t.stop());return}
- stream=media;let input=ctx.createMediaStreamSource(stream),processor=node=ctx.createScriptProcessor(1024,1,1)
- let pre=[],talk=false,loud=0,last=0,began=0
- processor.onaudioprocess=e=>{
+ stream=media;let input=ctx.createMediaStreamSource(stream)
+ let pre=[],tail=[],talk=false,loud=0,last=0,began=0
+ const processor=await capture(audio,f=>{
  if(!active||ctx!==audio)return
+ if(spare&&spare.planet!==current){dropWarm();warm()}
  if(talk&&(!pending||pending.prompt))talk=false
- let f=e.inputBuffer.getChannelData(0),p=Int16Array.from(f,v=>Math.max(-32768,Math.min(32767,v*32767))),vol=Math.sqrt(f.reduce((a,b)=>a+b*b,0)/f.length),now=performance.now()
+ let p=Int16Array.from(f,v=>Math.max(-32768,Math.min(32767,v*32767))),vol=Math.sqrt(f.reduce((a,b)=>a+b*b,0)/f.length),now=performance.now()
  let hot=vol>(sources.length||synth?.speaking ? .041:.016)
  loud=hot?loud+1:0
  if(!talk){pre.push(p.buffer);if(pre.length>5)pre.shift();if(loud<2)return
- talk=true;began=now;last=now;begin();pre.forEach(dualSend);pre=[];state('正在听…');return}
+ talk=true;tail=[];began=now;last=now;begin()
+ if(mode==='C'&&flight&&!practice){halt();pending.pausedOnSpeech=true;$('hint').textContent='听到你说话，飞船已暂停。'}
+ pre.forEach(dualSend);pre=[];state('正在听…');return}
  if(!ws||!pending){talk=false;return}
- dualSend(p.buffer);if(hot)last=now
- if(now-last>1000||now-began>13000){talk=false;loud=0;pending.end=last;dualSend(JSON.stringify({end:true}));state('正在回应…')}
- }
+ if(mode==='C'&&!hot)tail.push(p.buffer)
+ else {tail.forEach(dualSend);tail=[];dualSend(p.buffer);if(hot)last=now}
+ if((mode==='C'?tail.length*64>=endpointMs(last-began):now-last>=1000)||now-began>13000){
+ tail.slice(0,2).forEach(dualSend);tail=[]
+ talk=false;loud=0;pending.end=last;pending.endpoint=Math.round(now-last);dualSend(JSON.stringify({end:true}));state('正在回应…')}
+ })
+ if(!active||ctx!==audio||!processor)return
+ node=processor
  input.connect(processor);processor.connect(ctx.destination);state(mode+' · 聆听中')
- if($('auto').checked)promptAI(worlds[current][3])
+ warm();if($('auto').checked)promptAI(worlds[current][3])
 }
 $('mic').onclick=()=>{if(active)finish();else $('settings').showModal()}
 for(let b of document.querySelectorAll('.x'))b.onclick=()=>b.closest('dialog').close()
